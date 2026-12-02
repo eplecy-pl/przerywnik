@@ -77,6 +77,14 @@ jobs:
               if (-not $installed -or [version]$installed.Version -ne $expectedVersion) { throw 'Windows did not register the expected version.' }
               if ($previousFamily -and $installed.PackageFamilyName -ne $previousFamily) { throw 'Package family changed during upgrade.' }
               $localState = Join-Path $env:LOCALAPPDATA "Packages\$($installed.PackageFamilyName)\LocalState"
+              $profile = Join-Path $localState 'eplecy\Przerywnik'
+              if ($previousVersion) {
+                foreach ($file in $fixtures.Keys) {
+                  if ((Get-FileHash -LiteralPath (Join-Path $profile $file)).Hash -ne $fixtures[$file]) {
+                    throw "Installer changed profile file before app launch: $file"
+                  }
+                }
+              }
               New-Item -ItemType Directory -Force -Path $localState | Out-Null
               $trace = Join-Path $localState "ci-smoke-$expectedVersion.log"
               $result = Join-Path $localState "ci-smoke-exit-$expectedVersion.txt"
@@ -100,12 +108,12 @@ jobs:
                   -not (Test-Path -LiteralPath (Join-Path $localState 'eplecy\Przerywnik'))) {
                 throw "Packaged smoke failed. Stages: $($stages -join ', ')"
               }
-              $profile = Join-Path $localState 'eplecy\Przerywnik'
               if ($previousVersion) {
-                foreach ($file in $fixtures.Keys) {
-                  if ((Get-FileHash -LiteralPath (Join-Path $profile $file)).Hash -ne $fixtures[$file]) {
-                    throw "Profile file changed during upgrade: $file"
-                  }
+                $stats = Get-Content -LiteralPath (Join-Path $profile 'stats.json') -Raw | ConvertFrom-Json
+                $config = Get-Content -LiteralPath (Join-Path $profile 'config.yaml') -Raw
+                if ($stats.total_breaks_started -ne 3 -or $stats.total_breaks_completed -ne 3 -or
+                    $stats.scheduled_breaks_completed -ne 3 -or $config -notmatch '(?m)^work_time_minutes:\s+47\s*$') {
+                  throw 'The updated app did not preserve the seeded settings and break history.'
                 }
                 Write-Output "MSIX upgrade passed: $previousVersion -> $expectedVersion; config and statistics preserved."
               } elseif ($packages.Count -eq 2) {
