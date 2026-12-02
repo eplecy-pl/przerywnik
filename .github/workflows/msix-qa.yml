@@ -108,6 +108,13 @@ jobs:
                   -not (Test-Path -LiteralPath (Join-Path $localState 'eplecy\Przerywnik'))) {
                 throw "Packaged smoke failed. Stages: $($stages -join ', ')"
               }
+              if ($packages.Count -eq 1) {
+                if ((Test-Path -LiteralPath (Join-Path $profile 'telemetry.json')) -or
+                    (Test-Path -LiteralPath (Join-Path $profile 'telemetry.json.consent'))) {
+                  throw 'A fresh MSIX profile enabled diagnostics without user action.'
+                }
+                Write-Output 'Fresh MSIX profile has no diagnostics state or consent marker.'
+              }
               if ($previousVersion) {
                 $stats = Get-Content -LiteralPath (Join-Path $profile 'stats.json') -Raw | ConvertFrom-Json
                 $config = Get-Content -LiteralPath (Join-Path $profile 'config.yaml') -Raw

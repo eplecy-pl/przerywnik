@@ -47,7 +47,7 @@ PRESETS = frozenset({"default", "25_5", "20_20", "60_5", "custom"})
 DESCRIPTION = (
     "Pomagasz nam dopracować Przerywnika. Aplikacja zbiera krótkie podsumowania: "
     "uruchomienia, przerwy, wybrane funkcje i wynik aktualizacji. "
-    "W nowych instalacjach diagnostyka jest włączona. "
+    "W instalacji ze Store samodzielnie włączasz diagnostykę w Ustawieniach. "
     "Małe podsumowania są wysyłane okresowo, jeśli usługa jest dostępna. "
     "Bez treści dokumentów, nazw plików, adresu e-mail ani historii przeglądania. "
     "Aplikacja nie skanuje komputera. Możesz wyłączyć diagnostykę w każdej chwili."

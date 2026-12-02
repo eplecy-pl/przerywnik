@@ -527,7 +527,7 @@ class BreakEnforcerApp:
             USER_DATA_DIR / "telemetry.json", build=self.brand.app_version,
             mode="portable" if is_portable_mode() else "installed", windows=windows_family,
             read_only=read_only_profile,
-            new_profile=self.config_manager.new_profile,
+            new_profile=self.config_manager.new_profile and self._package_update_status == "unpackaged",
         )
 
         self.root = ctk.CTk()
@@ -2707,7 +2707,7 @@ class BreakEnforcerApp:
         yield
         consent.pack(anchor="w", pady=(8, 4))
         yield
-        self._add_tooltip(consent, "W nowych profilach ta opcja jest włączona. Dotychczasowy wybór pozostaje zachowany. Zmiana działa od razu, bez przycisku Zapisz; timer działa niezależnie.")
+        self._add_tooltip(consent, "Nowa instalacja ze Store wysyła dane dopiero, gdy włączysz tę opcję. Zmiana działa od razu. Timer działa także bez diagnostyki.")
         yield
         self._section_hint(frame, "Ten wybór działa od razu. Wyłączenie zatrzymuje dalszą wysyłkę. Usunięcie już wysłanych danych to osobny przycisk poniżej.")
         yield

@@ -81,7 +81,7 @@ Opis pozostaje w Przerywniku. Po wklejeniu obrazu możesz wybrać **Kopiuj tekst
 
 ## Prywatność i opcjonalne informacje o używaniu
 
-Statystyki i ustawienia zapisują się lokalnie. Sprawdzanie aktualizacji oraz pobieranie materiałów eplecy korzystają z internetu. Lekkie dane diagnostyczne pomagają dopracować produkt. Są domyślnie włączone tylko na potwierdzonym nowym profilu; aktualizacja zachowuje dotychczasowy wybór, także wyłączenie. Przełącznik i podgląd zakresu pozostają w ustawieniach. W tym wydaniu zaplecze odbierające podsumowania jest nieaktywne. Diagnostyka nie jest potrzebna do używania aplikacji ani aktualizacji.
+Statystyki i ustawienia zapisują się lokalnie. Sprawdzanie aktualizacji oraz pobieranie materiałów eplecy korzystają z internetu. Lekkie dane diagnostyczne pomagają dopracować produkt. W nowej instalacji z Microsoft Store diagnostyka jest wyłączona, dopóki samodzielnie jej nie włączysz. W instalacji EXE i wersji przenośnej może być domyślnie włączona tylko na potwierdzonym nowym profilu. Aktualizacja zachowuje dotychczasowy wybór. Przełącznik i podgląd zakresu pozostają w ustawieniach. W tym wydaniu zaplecze odbierające podsumowania jest nieaktywne. Diagnostyka nie jest potrzebna do używania aplikacji ani aktualizacji.
 
 Połączenie internetowe może ujawnić serwerowi zwykłe dane techniczne, takie jak adres IP i informacja, że łączy się aplikacja Przerywnik. Nie są one częścią podsumowania analitycznego opisanego niżej. Usługodawca hostingu może przetwarzać własne dane techniczne połączeń.
 
