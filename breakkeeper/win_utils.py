@@ -12,6 +12,44 @@ from PIL import Image
 IS_WINDOWS = sys.platform.startswith("win")
 
 
+def has_package_identity() -> bool:
+    """Detect the current Windows package identity; errors are not "unpackaged"."""
+    if not IS_WINDOWS:
+        return False
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    query = kernel32.GetCurrentPackageFullName
+    query.argtypes = [ctypes.POINTER(ctypes.c_uint32), ctypes.c_void_p]
+    query.restype = ctypes.c_long
+    length = ctypes.c_uint32(0)
+    result = query(ctypes.byref(length), None)
+    if result == 122:  # ERROR_INSUFFICIENT_BUFFER
+        return True
+    if result == 15700:  # APPMODEL_ERROR_NO_PACKAGE
+        return False
+    raise OSError(result, "Nie udało się ustalić tożsamości pakietu Windows")
+
+
+def current_package_family_name() -> str | None:
+    """Get the stable Store package family, independent of the installed version."""
+    if not IS_WINDOWS:
+        return None
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    query = kernel32.GetCurrentPackageFamilyName
+    query.argtypes = [ctypes.POINTER(ctypes.c_uint32), ctypes.c_wchar_p]
+    query.restype = ctypes.c_long
+    length = ctypes.c_uint32(0)
+    status = query(ctypes.byref(length), None)
+    if status == 15700:  # APPMODEL_ERROR_NO_PACKAGE
+        return None
+    if status != 122 or not 1 <= length.value <= 256:
+        raise OSError(status, "Nie udało się odczytać rodziny pakietu Windows")
+    family = ctypes.create_unicode_buffer(length.value)
+    status = query(ctypes.byref(length), family)
+    if status != 0:
+        raise OSError(status, "Nie udało się odczytać rodziny pakietu Windows")
+    return family.value
+
+
 class IdleSeconds(float):
     """Input age with its Windows timestamp, from the same OS sample."""
 

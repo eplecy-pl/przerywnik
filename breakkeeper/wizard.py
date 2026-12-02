@@ -293,7 +293,10 @@ class FirstRunWizard(ctk.CTkToplevel):
             wraplength=460,
         ).pack(pady=(0, 20))
 
-        if self.app.config.get("onboarding", {}).get("installer_choices_applied", False):
+        if getattr(self.app, "_package_update_status", "unpackaged") != "unpackaged":
+            ctk.CTkButton(self.container, text="Otwórz autostart Windows",
+                          command=self.app.enable_autorun).pack(anchor="w", pady=10)
+        elif self.app.config.get("onboarding", {}).get("installer_choices_applied", False):
             ctk.CTkLabel(self.container, text="Zachowujemy wybór autostartu z instalatora. Zmienisz go później w ustawieniach aplikacji.",
                         wraplength=440, justify="left").pack(anchor="w", pady=(0, 14))
         else:
@@ -422,7 +425,9 @@ class FirstRunWizard(ctk.CTkToplevel):
             self.app._ensure_main_gui()
         
         autorun_success = bool(self.app.config["autorun"].get("enabled", False))
-        if self.app.config.get("onboarding", {}).get("installer_choices_applied", False):
+        if getattr(self.app, "_package_update_status", "unpackaged") != "unpackaged":
+            autorun_success = False  # Windows owns this setting for the Store package.
+        elif self.app.config.get("onboarding", {}).get("installer_choices_applied", False):
             # Setup already performed this choice and checked Windows ownership.
             # A first-run wizard must not silently overwrite it a second time.
             snapshot = self.app.autorun_manager.inspect()

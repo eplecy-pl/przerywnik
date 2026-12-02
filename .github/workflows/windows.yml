@@ -37,7 +37,7 @@ jobs:
       - name: Test application and release contracts
         shell: pwsh
         run: |
-          .\run_tests.bat -q test_core test_system_absence test_notification_runtime test_protected_apps test_release_inventory test_release_signatures test_release_trust
+          .\run_tests.bat -q test_core test_system_absence test_notification_runtime test_protected_apps test_release_inventory test_release_signatures test_release_trust test_data_directory test_msix_packaging test_package_update_policy
       - name: Build unsigned Windows prerelease
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         shell: pwsh
@@ -68,3 +68,20 @@ jobs:
             dist/ci/Przerywnik-portable-*.zip
             dist/ci/checksums-*.txt
             dist/ci/sbom-*.cdx.json
+
+      - name: Package unsigned MSIX for QA
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          $python = '.runtime/venv-py3148/Scripts/python.exe'
+          $packageVersion = $env:REQUESTED_VERSION -replace '-beta\.', '.'
+          & $python scripts/package_msix.py --source-dir "dist/ci/Przerywnik-$env:REQUESTED_VERSION" --output-dir dist/msix-qa --identity-name Przerywnik.ContinuousIntegrationQA --publisher 'CN=Przerywnik CI QA ONLY' --publisher-display-name 'Przerywnik QA only' --version $packageVersion
+      - name: Preserve the MSIX for QA
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Przerywnik-MSIX-QA-unsigned
+          if-no-files-found: error
+          path: dist/msix-qa/*.msix

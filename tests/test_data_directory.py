@@ -12,10 +12,30 @@ TEST_TEMP_ROOT = APP_DIR / ".runtime" / "tests" / "data-directory"
 TEST_TEMP_ROOT.mkdir(parents=True, exist_ok=True)
 os.environ["LOCALAPPDATA"] = str(APP_DIR / ".runtime" / "tests")
 
-from breakkeeper.app_paths import resolve_profile_paths, user_data_dir
+from breakkeeper.app_paths import initialize_user_data_dir, resolve_profile_paths, user_data_dir
 
 
 class DataDirectoryTests(unittest.TestCase):
+    def test_store_profile_does_not_read_or_migrate_the_standard_profile(self):
+        with tempfile.TemporaryDirectory(dir=TEST_TEMP_ROOT) as tmp:
+            root = Path(tmp)
+            install = root / "installed"
+            install.mkdir()
+            (install / "portable.flag").touch()
+            legacy = root / "eplecy" / "WymuszaczPrzerw"
+            legacy.mkdir(parents=True)
+            (legacy / "stats.json").write_text("unchanged", encoding="utf-8")
+            family = "eplecy.Przerywnik_0123456789abc"
+            expected = root / "Packages" / family / "LocalState" / "eplecy" / "Przerywnik"
+            with mock.patch("breakkeeper.app_paths.current_package_family_name", return_value=family):
+                paths = resolve_profile_paths(install, local_appdata=root)
+                self.assertEqual(paths.data_dir, expected)
+                self.assertFalse(paths.portable)
+                self.assertFalse(expected.exists())
+                self.assertEqual(initialize_user_data_dir(install, local_appdata=root), expected)
+            self.assertFalse((expected / "stats.json").exists())
+            self.assertEqual((legacy / "stats.json").read_text(encoding="utf-8"), "unchanged")
+
     def test_portable_directory_failure_never_opens_standard_profile(self):
         # TEST_TEMP_OK: isolated fixture created only under the ignored app runtime.
         with tempfile.TemporaryDirectory(dir=TEST_TEMP_ROOT) as tmp:

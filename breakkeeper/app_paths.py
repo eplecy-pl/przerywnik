@@ -7,6 +7,7 @@ import sys
 from dataclasses import dataclass
 
 from .local_data_recovery import atomic_new_file, copy_local_file_new, local_file_exists
+from .win_utils import current_package_family_name
 
 
 def resolve_runtime_dirs(
@@ -63,10 +64,15 @@ def resolve_profile_paths(
     raw_install_root = Path(install_dir or INSTALL_DIR)
     _reject_reparse_path(raw_install_root)
     install_root = raw_install_root.resolve(strict=False)
-    if is_portable_mode(install_root):
+    family = current_package_family_name()
+    if family is None and is_portable_mode(install_root):
         return ProfilePaths(install_root, install_root / "data", install_root / "data", True)
     base_value = local_appdata or os.environ.get("LOCALAPPDATA")
     root = Path(base_value) if base_value else Path.home() / ".local" / "share"
+    if family is not None:
+        if not family.isascii() or not family.replace(".", "").replace("-", "").replace("_", "").isalnum():
+            raise OSError("Windows zwrócił nieprawidłową rodzinę pakietu.")
+        root = root / "Packages" / family / "LocalState"
     owner_root = root / "eplecy"
     return ProfilePaths(
         install_root,

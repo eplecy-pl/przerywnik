@@ -56,7 +56,7 @@ from .timer_engine import TimerEngine, TimerEvent, TimerSnapshot, TimerState, Fl
 from .telemetry import DESCRIPTION as TELEMETRY_DESCRIPTION, TelemetryClient
 from .update_checker import UpdateCheckResult, UpdateChecker, UpdateInfo, valid_version, is_newer_version
 from .update_schedule import UpdateSchedule
-from .win_utils import get_idle_seconds, get_resume_clocks, is_foreground_window_fullscreen, copy_image_to_clipboard
+from .win_utils import get_idle_seconds, get_resume_clocks, is_foreground_window_fullscreen, copy_image_to_clipboard, has_package_identity
 from .wizard import FirstRunWizard
 from .presets import (PRESETS, PRESET_LABELS, BHP_POLICY, BHP_SOURCE, EYE_CARE_DESCRIPTION,
                       apply_preset, effective_behavior, update_custom_times,
@@ -483,6 +483,11 @@ class BreakEnforcerApp:
     ) -> None:
         self._read_only_profile = read_only_profile
         self._update_activated = False
+        try:
+            self._package_update_status = "packaged" if has_package_identity() else "unpackaged"
+        except OSError as exc:
+            log_error("Nie udało się ustalić tożsamości pakietu Windows", exc)
+            self._package_update_status = "error"
         self.config_manager = ConfigManager(read_only=read_only_profile)
         self.config = self.config_manager.load()
         ctk.set_appearance_mode(app_theme_mode(self.config["appearance"].get("app_theme", "light")))
@@ -2205,75 +2210,84 @@ class BreakEnforcerApp:
         advanced_frame = frame
         ctk.CTkLabel(frame, text="Aktualizacje", font=("Segoe UI", 17, "bold")).pack(anchor="w", pady=(2, 8))
         yield
-        self._section_hint(
-            frame,
-            "Aplikacja sprawdza, czy jest nowa wersja, i zapyta przed instalacją.",
-        )
-        yield
-        self._switch(
-            frame,
-            "Automatycznie sprawdzaj nowe wersje",
-            self.update_checks_var,
-            "Po włączeniu Przerywnik okresowo pyta eplecy.pl tylko o numer dostępnej wersji. Ręczne sprawdzanie działa zawsze.",
-        )
-        yield
-        self.update_settings_status_lbl = ctk.CTkLabel(
-            frame,
-            text=f"Zainstalowana wersja: {self.brand.app_version}.",
-            font=("Segoe UI", 12),
-            text_color=COLORS["muted"],
-            wraplength=420,
-            justify="left",
-        )
-        yield
-        self.update_settings_status_lbl.pack(fill="x", pady=(0, 8))
-        yield
-        update_actions = ctk.CTkFrame(frame, fg_color="transparent")
-        yield
-        update_actions.pack(fill="x", pady=(0, 10))
-        yield
-        update_actions.grid_columnconfigure((0, 1), weight=1, uniform="update")
-        yield
-        self.check_update_btn = ctk.CTkButton(
-            update_actions,
-            text="Sprawdź aktualizację\nteraz",
-            height=44,
-            fg_color=COLORS["secondary"],
-            command=self.check_updates_now,
-        )
-        yield
-        self.check_update_btn.grid(row=0, column=0, padx=(0, 4))
-        yield
-        self._add_tooltip(self.check_update_btn, "Ręcznie sprawdza, czy na eplecy.pl jest nowsza wersja aplikacji.")
-        yield
-        self.install_update_btn = ctk.CTkButton(
-            update_actions, text="Aktualizuj", height=44, state="disabled",
-            command=self._open_pending_update,
-        )
-        yield
-        self.install_update_btn.grid(row=0, column=1, padx=(4, 0))
-        yield
-        update_actions.bind("<Configure>", self._fit_update_action_buttons, add="+")
-        yield
-        self._add_tooltip(self.install_update_btn, "Pokazuje szczegóły sprawdzonej nowszej wersji i pozwala rozpocząć aktualizację.")
-        yield
-        self._refresh_update_controls()
-        yield
+        if getattr(self, "_package_update_status", "unpackaged") != "unpackaged":
+            status = (
+                "Aktualizacje tej wersji obsługuje kanał, z którego ją zainstalowano."
+                if self._package_update_status == "packaged" else
+                "Nie można ustalić sposobu instalacji. Sprawdzanie aktualizacji w aplikacji jest niedostępne."
+            )
+            self._section_hint(frame, f"Zainstalowana wersja: {self.brand.app_version}. {status}")
+            yield
+        else:
+            self._section_hint(
+                frame,
+                "Aplikacja sprawdza, czy jest nowa wersja, i zapyta przed instalacją.",
+            )
+            yield
+            self._switch(
+                frame,
+                "Automatycznie sprawdzaj nowe wersje",
+                self.update_checks_var,
+                "Po włączeniu Przerywnik okresowo pyta eplecy.pl tylko o numer dostępnej wersji. Ręczne sprawdzanie działa zawsze.",
+            )
+            yield
+            self.update_settings_status_lbl = ctk.CTkLabel(
+                frame,
+                text=f"Zainstalowana wersja: {self.brand.app_version}.",
+                font=("Segoe UI", 12),
+                text_color=COLORS["muted"],
+                wraplength=420,
+                justify="left",
+            )
+            yield
+            self.update_settings_status_lbl.pack(fill="x", pady=(0, 8))
+            yield
+            update_actions = ctk.CTkFrame(frame, fg_color="transparent")
+            yield
+            update_actions.pack(fill="x", pady=(0, 10))
+            yield
+            update_actions.grid_columnconfigure((0, 1), weight=1, uniform="update")
+            yield
+            self.check_update_btn = ctk.CTkButton(
+                update_actions,
+                text="Sprawdź aktualizację\nteraz",
+                height=44,
+                fg_color=COLORS["secondary"],
+                command=self.check_updates_now,
+            )
+            yield
+            self.check_update_btn.grid(row=0, column=0, padx=(0, 4))
+            yield
+            self._add_tooltip(self.check_update_btn, "Ręcznie sprawdza, czy na eplecy.pl jest nowsza wersja aplikacji.")
+            yield
+            self.install_update_btn = ctk.CTkButton(
+                update_actions, text="Aktualizuj", height=44, state="disabled",
+                command=self._open_pending_update,
+            )
+            yield
+            self.install_update_btn.grid(row=0, column=1, padx=(4, 0))
+            yield
+            update_actions.bind("<Configure>", self._fit_update_action_buttons, add="+")
+            yield
+            self._add_tooltip(self.install_update_btn, "Pokazuje szczegóły sprawdzonej nowszej wersji i pozwala rozpocząć aktualizację.")
+            yield
+            self._refresh_update_controls()
+            yield
 
-        self.portable_download_btn = ctk.CTkButton(
-            frame, text="Sprawdź wersję przenośną - ZIP, bez instalacji",
-            height=38, fg_color=COLORS["secondary"], command=self.open_portable_download,
-        )
-        yield
-        self.portable_download_btn.pack(anchor="w", pady=(0, 8))
-        yield
-        self.portable_status_lbl = ctk.CTkLabel(
-            frame, text="Sprawdzimy dostępność na eplecy.pl. ZIP rozpakujesz do osobnego folderu; przechowuje własne ustawienia i dane.",
-            wraplength=SETTINGS_WRAP, justify="left", anchor="w",
-        )
-        yield
-        self.portable_status_lbl.pack(fill="x", pady=(0, 12))
-        yield
+            self.portable_download_btn = ctk.CTkButton(
+                frame, text="Sprawdź wersję przenośną - ZIP, bez instalacji",
+                height=38, fg_color=COLORS["secondary"], command=self.open_portable_download,
+            )
+            yield
+            self.portable_download_btn.pack(anchor="w", pady=(0, 8))
+            yield
+            self.portable_status_lbl = ctk.CTkLabel(
+                frame, text="Sprawdzimy dostępność na eplecy.pl. ZIP rozpakujesz do osobnego folderu; przechowuje własne ustawienia i dane.",
+                wraplength=SETTINGS_WRAP, justify="left", anchor="w",
+            )
+            yield
+            self.portable_status_lbl.pack(fill="x", pady=(0, 12))
+            yield
         ctk.CTkLabel(frame, text="Bezczynność (AFK)", font=("Segoe UI", 17, "bold")).pack(anchor="w", pady=(2, 8))
         yield
         self._section_hint(frame, "Kontroluj, czy timer ma reagować na to, że odchodzisz od biurka.")
@@ -2412,6 +2426,8 @@ class BreakEnforcerApp:
         yield
         self.autorun_disable_btn.grid(row=0, column=1, sticky="w")
         def fit_autorun_actions(event):
+            if getattr(self, "_package_update_status", "unpackaged") != "unpackaged":
+                return
             narrow = event.width < autorun_buttons._apply_widget_scaling(360)
             self.autorun_disable_btn.grid_configure(row=1 if narrow else 0, column=0 if narrow else 1,
                                                     pady=(6, 0) if narrow else 0)
@@ -2991,6 +3007,11 @@ class BreakEnforcerApp:
             self.autorun_enable_btn.configure(state="disabled")
             self.autorun_disable_btn.configure(state="disabled")
             return
+        if getattr(self, "_package_update_status", "unpackaged") != "unpackaged":
+            self.autorun_status_lbl.configure(text="Autostart tej wersji ustawisz w Ustawieniach Windows.")
+            self.autorun_enable_btn.configure(text="Otwórz autostart Windows", state="normal", width=220)
+            self.autorun_disable_btn.grid_remove()
+            return
         self.autorun_status_lbl.configure(text=self.autorun_manager.status_text())
         if not self.autorun_manager.is_supported():
             self.autorun_enable_btn.configure(state="disabled", text="Niedostępne")
@@ -3007,6 +3028,12 @@ class BreakEnforcerApp:
             self.autorun_disable_btn.configure(state="disabled")
 
     def enable_autorun(self) -> None:
+        if getattr(self, "_package_update_status", "unpackaged") != "unpackaged":
+            try:
+                os.startfile("ms-settings:startupapps")
+            except OSError:
+                self._set_status_feedback(text="Otwórz Ustawienia Windows → Aplikacje → Autostart.")
+            return
         import sys
         from tkinter import messagebox
         from breakkeeper.autorun import (
@@ -3081,6 +3108,9 @@ class BreakEnforcerApp:
             do_enable()
 
     def disable_autorun(self) -> None:
+        if getattr(self, "_package_update_status", "unpackaged") != "unpackaged":
+            self.enable_autorun()
+            return
         result = self.autorun_manager.disable()
         self._refresh_autorun_status()
         self._set_status_feedback(text=result.message)
@@ -4403,6 +4433,8 @@ class BreakEnforcerApp:
         return None
 
     def _check_updates_with_fallback(self) -> UpdateCheckResult:
+        if getattr(self, "_package_update_status", "unpackaged") != "unpackaged":
+            return UpdateCheckResult(False, error="Aktualizacje w aplikacji są niedostępne dla tej instalacji.")
         allowed_domains = self.config["content"]["allowed_domains"]
         last_result = UpdateCheckResult(False, error="Brak poprawnego manifestu aktualizacji.")
         first_valid_result: UpdateCheckResult | None = None
@@ -4429,6 +4461,9 @@ class BreakEnforcerApp:
         return first_valid_result or last_result
 
     def _start_update_loop(self) -> None:
+        if getattr(self, "_package_update_status", "unpackaged") != "unpackaged":
+            return
+
         def worker() -> None:
             while not self._closing:
                 if should_check_updates_automatically(self.config) and self.update_schedule.due():
@@ -4464,6 +4499,8 @@ class BreakEnforcerApp:
             self.check_updates_now()
 
     def _refresh_update_result(self) -> None:
+        if getattr(self, "_package_update_status", "unpackaged") != "unpackaged":
+            return
         if not hasattr(self, "update_result_lbl"):
             return
         from .update_transaction import read_record
@@ -4502,6 +4539,8 @@ class BreakEnforcerApp:
                 button.configure(width=width)
 
     def _begin_update_check(self, automatic_generation: int | None = None) -> None:
+        if getattr(self, "_package_update_status", "unpackaged") != "unpackaged":
+            return
         # Both entry points run on Tk: one check/offer owner, no stale competing
         # worker result, and no update feedback in the greeting/timer area.
         if self._closing or getattr(self, "_update_check_busy", False):
@@ -4596,6 +4635,8 @@ class BreakEnforcerApp:
         self._show_update_available(info)
 
     def _show_update_available(self, info: UpdateInfo) -> None:
+        if getattr(self, "_package_update_status", "unpackaged") != "unpackaged":
+            return
         if not isinstance(info, UpdateInfo) or not is_newer_version(info.version, self.brand.app_version):
             return
         self.pending_update = info
@@ -4605,6 +4646,8 @@ class BreakEnforcerApp:
             self._open_update_dialog(info)
 
     def _open_update_dialog(self, info: UpdateInfo) -> None:
+        if getattr(self, "_package_update_status", "unpackaged") != "unpackaged":
+            return
         from .update_dialog import UpdateDialog
 
         previous = getattr(self, "_update_dialog", None)

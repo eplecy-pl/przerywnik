@@ -136,6 +136,13 @@ def run_updated_gui(nonce: str) -> int:
 
 
 def private_entry(args: list[str]) -> int | None:
+    from .win_utils import has_package_identity
+
+    try:
+        if has_package_identity():
+            return 10
+    except OSError:
+        return 10
     if not args:
         # A copied helper opened by hand is a repair entry, never another GUI.
         executable = Path(sys.executable)
