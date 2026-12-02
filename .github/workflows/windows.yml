@@ -32,6 +32,8 @@ jobs:
           python -m venv .runtime/venv-py3148
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           .runtime/venv-py3148/Scripts/python.exe -m pip install --require-hashes -r requirements-lock.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .runtime/venv-py3148/Scripts/python.exe -m pip install PyInstaller==6.22.3
       - name: Test application and release contracts
         shell: pwsh
         run: |
@@ -54,8 +56,6 @@ jobs:
           $install = Start-Process -FilePath $innoInstaller -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', "/DIR=`"$innoHome`"") -WindowStyle Hidden -Wait -PassThru
           if ($install.ExitCode -ne 0) { exit $install.ExitCode }
           $python = '.runtime/venv-py3148/Scripts/python.exe'
-          & $python -m pip install PyInstaller==6.22.3
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $python scripts/build_release.py --version $env:REQUESTED_VERSION --channel beta --build-exe --build-installer --iscc-path (Join-Path $innoHome 'ISCC.exe') --output-dir dist/ci
       - name: Preserve the candidate for review
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
