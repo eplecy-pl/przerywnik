@@ -1,0 +1,28 @@
+INFORMACJE O PRZERYWNIKU
+
+Kod Przerywnika jest udostępniany na warunkach GNU GPL w wersji 3 (LICENSE.txt).
+Zasady używania znaków marki opisuje publiczne repozytorium:
+https://github.com/eplecy-pl/przerywnik/blob/main/TRADEMARKS.md
+Informacje poniżej objaśniają używanie aplikacji.
+
+Przerywnik przypomina o przerwach od komputera. Aplikacja nie zastępuje
+profesjonalnej porady medycznej ani fizjoterapeutycznej.
+
+Prywatność
+
+Przerywnik zapisuje ustawienia i statystyki na komputerze. Sprawdzanie aktualizacji
+i otwieranie materiałów eplecy korzystają z internetu. Serwer może przy tym
+otrzymać dane techniczne połączenia, takie jak adres IP.
+
+Opcjonalne podsumowania diagnostyczne mogą zawierać losowy identyfikator
+profilu, wersję aplikacji, ogólną kategorię Windows, liczbę wybranych zdarzeń
+i ograniczoną listę ustawień oraz kodów błędów. Zakres podsumowania można
+sprawdzić w ustawieniach aplikacji. Wysyłka zależy od dostępności odbiornika.
+
+Na ekranie diagnostyki w instalatorze możesz wyłączyć to zbieranie i wysyłanie.
+Możesz też zmienić decyzję w ustawieniach aplikacji i zgłosić usunięcie danych
+wcześniej wysłanych. Wyłączenie diagnostyki nie ogranicza zwykłego działania
+ani sprawdzania aktualizacji.
+
+Pełny opis funkcji sieciowych i ustawień prywatności znajdziesz w instrukcji
+aplikacji: https://eplecy.pl/przerywnik/

@@ -1,0 +1,70 @@
+name: Windows build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Test prerelease version, for example 1.1.0-beta.1
+        required: true
+        default: 1.1.0-beta.1
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.14.8'
+          architecture: x64
+      - name: Install runtime dependencies
+        shell: pwsh
+        run: |
+          python -m venv .runtime/venv-py3148
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .runtime/venv-py3148/Scripts/python.exe -m pip install --require-hashes -r requirements-lock.txt
+      - name: Test application and release contracts
+        shell: pwsh
+        run: |
+          .\run_tests.bat -q test_core test_system_absence test_notification_runtime test_protected_apps test_release_inventory test_release_signatures test_release_trust
+      - name: Build unsigned Windows prerelease
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          if ($env:REQUESTED_VERSION -notmatch '^\d+\.\d+\.\d+-beta\.[1-9]\d*$') {
+            throw 'Set a beta version such as 1.1.0-beta.1.'
+          }
+          $innoInstaller = Join-Path $env:RUNNER_TEMP 'innosetup-7.1.0-x64.exe'
+          Invoke-WebRequest -Uri 'https://github.com/jrsoftware/issrc/releases/download/is-7_1_0/innosetup-7.1.0-x64.exe' -OutFile $innoInstaller
+          if ((Get-FileHash -LiteralPath $innoInstaller -Algorithm SHA256).Hash -ne '0362a383ed217d4c4239b5933866dd96d3eb2102737da92f80f6057a4b40df2f') {
+            throw 'Unexpected Inno Setup checksum.'
+          }
+          $innoHome = Join-Path $env:RUNNER_TEMP 'inno-7.1.0'
+          $install = Start-Process -FilePath $innoInstaller -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', "/DIR=`"$innoHome`"") -WindowStyle Hidden -Wait -PassThru
+          if ($install.ExitCode -ne 0) { exit $install.ExitCode }
+          $python = '.runtime/venv-py3148/Scripts/python.exe'
+          & $python -m pip install PyInstaller==6.22.3
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $python scripts/build_release.py --version $env:REQUESTED_VERSION --channel beta --build-exe --build-installer --iscc-path (Join-Path $innoHome 'ISCC.exe') --output-dir dist/ci
+      - name: Preserve the candidate for review
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Przerywnik-unsigned-candidate
+          if-no-files-found: error
+          path: |
+            dist/ci/Przerywnik-Setup-*.exe
+            dist/ci/Przerywnik-portable-*.zip
+            dist/ci/checksums-*.txt
+            dist/ci/sbom-*.cdx.json

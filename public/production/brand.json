@@ -1,0 +1,24 @@
+{
+  "app_name": "Przerywnik",
+  "app_version": "1.0.0",
+  "brand_name": "eplecy.pl",
+  "domain": "eplecy.pl",
+  "homepage_url": "https://eplecy.pl",
+  "project_url": "https://eplecy.pl/przerywnik/",
+  "checklist_url": "https://eplecy.pl/checklista-zdrowego-biurka/?utm_source=przerywnik&utm_medium=app&utm_campaign=checklista",
+  "product_url": "https://eplecy.pl/koszulka-prostujaca/?utm_source=przerywnik&utm_medium=app&utm_campaign=koszulka",
+  "logo_file": "eplecy_logo_pion.png",
+  "colors": {
+    "primary": "#2ecc71",
+    "accent": "#1f6aa5",
+    "danger": "#C21807",
+    "background": "#050505",
+    "text": "#ffffff",
+    "muted": "#aaaaaa"
+  },
+  "copy": {
+    "signature": "z pozdrowieniami,",
+    "educational_disclaimer": "Treści mają charakter edukacyjny i nie zastępują konsultacji medycznej.",
+    "mdr_disclaimer": "Koszulka Prostująca jest wyrobem medycznym. Używaj jej zgodnie z instrukcją używania lub etykietą."
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "language": "pl",
+  "language_label": "Polski",
+  "strings": {
+    "tray_exit_question": "Czy chcesz całkowicie wyłączyć Przerywnik?",
+    "tray_exit_confirm": "Tak, wyłącz",
+    "tray_exit_cancel": "Anuluj",
+    "language_label": "Język aplikacji",
+    "language_help": "Polski jest domyślnym językiem dla tego profilu wydania.",
+    "break_context": "Następna chwila jest dla oczu, ciała i głowy. Komputer da sobie radę.",
+    "break_title": "CZAS NA PRZERWĘ",
+    "break_ready_title": "Przerwa ukończona",
+    "break_ready_description": "Nowy blok pracy zacznie się po Twoim powrocie.",
+    "break_ready_action": "Wracam do pracy",
+    "break_ready_pending": "Wracam do pracy…",
+    "break_ready_hint": "Kliknij w dowolnym miejscu lub naciśnij Enter albo Esc.",
+    "checklist_panel_title": "Checklista Zdrowego Biurka",
+    "checklist_panel_description": "6 wskazówek o ustawieniu sprzętu i ruchu w ciągu dnia. PDF na telefon. Wybierz jedną zmianę na dziś.",
+    "checklist_panel_delivery": "Odbiór po zapisie i potwierdzeniu e-maila.",
+    "checklist_panel_action": "Odbierz checklistę",
+    "checklist_panel_received_action": "Przejdź do checklisty",
+    "break_instruction_active": "Wstań. Przejdź się. Wróć za chwilę.",
+    "break_instruction_return": "Wciśnij ENTER, gdy naprawdę wróciłeś do pracy.",
+    "space_hint_default": "Spacja: zmień myśl",
+    "space_hint_limit": "Limit losowania wykorzystany.",
+    "space_hint_remaining": "Jeszcze {count} losowania. Potem wstajemy.",
+    "recovery_title": "Kopia poprzednich danych",
+    "recovery_config": "Nie udało się odczytać ustawień. Przywrócono ustawienia początkowe. Poprzedni plik zachowano tutaj:\n{path}",
+    "recovery_stats": "Nie udało się odczytać historii przerw. Nowe statystyki zaczynają się od zera. Poprzedni plik zachowano tutaj:\n{path}",
+    "stats_save_pending": "Nie udało się zapisać ostatnich statystyk. Przerwy działają dalej. Spróbujemy zapisać je ponownie; do tego czasu pozostaw aplikację otwartą.",
+    "share_platform_opening": "Serwis otwarty. Przygotowuję obraz do skopiowania…",
+    "share_platform_image_ready": "Obraz skopiowany. Otwórz edytor posta i wklej go klawiszami Ctrl+V. Jeśli to nie zadziała, wybierz Zapisz obraz i dodaj plik. Opis skopiujesz przyciskiem Kopiuj tekst.",
+    "share_platform_image_failed": "Nie udało się skopiować obrazu. Wybierz Zapisz obraz i dodaj plik w edytorze posta. Opis skopiujesz przyciskiem Kopiuj tekst.",
+    "stats_save_title": "Niezapisane statystyki",
+    "stats_save_exit": "Nie udało się zapisać ostatnich statystyk. Zamknięcie teraz spowoduje utratę niezapisanych wyników. Czy mimo to zamknąć Przerywnik?"
+  },
+  "share": {
+    "schema_version": 1,
+    "language": "pl",
+    "card": {
+      "app_name": "Przerywnik",
+      "byline": "od eplecy.pl",
+      "headline": "Koniec z „jeszcze tylko 5 minut” przez pół dnia. Mój komputer sam pilnuje, żebym wstał od biurka.",
+      "subtitle": "Ekran blokuje się na 2 minuty i czeka, aż wrócę. Łatwy sposób na pracę i dbanie o zdrowie.",
+      "minutes": "{minutes} min odpoczynku dla oczu i pleców",
+      "streak": "{streak} {days_noun} passy regularnych przerw",
+      "total": "{total} {completed_noun} {breaks_noun} łącznie",
+      "cta": "Pobierz za 0 zł na Windows (bez zakładania konta).",
+      "url": "eplecy.pl/przerywnik"
+    },
+    "templates": [
+      {
+        "id": "default",
+        "label": "Krótko i konkretnie",
+        "text": "{weekly} {weekly_breaks} w tym tygodniu ({minutes} min bez gapienia się w monitor).\n\nZamiast kolejnego powiadomienia, które łatwo zignorować, mój komputer po prostu wrzuca na chwilę przerwę na ekran i czeka, aż wrócę.\n\nDarmowa apka na Windows (bez konta): eplecy.pl/przerywnik\n\nPolecam",
+      "zero_text": "Mam całkiem niezły sposób na oderwanie się od ekranu.\n\nZamiast kolejnego powiadomienia, które łatwo zignorować, mój komputer po prostu wrzuca na chwilę przerwę na ekran i czeka, aż wrócę.\n\nDarmowa apka na Windows (bez konta): eplecy.pl/przerywnik\n\nPolecam"
+      },
+      {
+        "id": "direct_response",
+        "label": "Wyjście z autopilota",
+        "text": "„Jeszcze tylko 5 minut” potrafi przy komputerze trwać pół dnia.\n\nW tym tygodniu {weekly} {times_noun} udało mi się wyjść z autopilota (łącznie {minutes} min z dala od ekranu). Zwykłe przypomnienia w telefonie czy zegarku odruchowo zamykałem, więc przerzuciłem się na Przerywnik — prostą aplikację, która wrzuca pełnoekranową przerwę i czeka, aż świadomie wrócę do pracy.\n\nDziała na Windows, jest darmowa i nie wymaga zakładania konta: eplecy.pl/przerywnik\n\nPolecam",
+      "zero_text": "„Jeszcze tylko 5 minut” potrafi przy komputerze trwać pół dnia.\n\nPrzerywnik to aplikacja na Windows, która wyświetla pełnoekranową przerwę.\n\nJest darmowa i nie wymaga zakładania konta: eplecy.pl/przerywnik\n\nPolecam"
+      },
+      {
+        "id": "quick",
+        "label": "Szybki post",
+        "text": "{weekly} {weekly_breaks} w tym tygodniu ({minutes} min bez gapienia się w monitor).\n\nZamiast kolejnego powiadomienia, które łatwo zignorować, mój komputer po prostu wrzuca pełnoekranową przerwę i czeka, aż wrócę.\n\nDarmowa apka na Windows (zero konta): eplecy.pl/przerywnik\n\nPolecam",
+      "zero_text": "Mój komputer może przypomnieć mi o przerwie pełnym ekranem.\n\nDarmowa apka na Windows (bez konta): eplecy.pl/przerywnik\n\nPolecam"
+      },
+      {
+        "id": "technical",
+        "label": "Dla programistów",
+        "text": "Mały bilans z tego tygodnia: {weekly} {weekly_breaks} i {minutes} min odejścia od biurka.\n\nUżywam Przerywnika na Windows — wrzuca przerwę na pełny ekran, a kolejny blok pracy startuje dopiero wtedy, gdy świadomie kliknę powrót. Wszystko działa lokalnie, bez konta i za 0 zł.\n\nDo pobrania tutaj: eplecy.pl/przerywnik\n\nPolecam",
+      "zero_text": "Przerywnik na Windows wyświetla przerwę na pełnym ekranie.\n\nDo pobrania: eplecy.pl/przerywnik\n\nPolecam"
+      },
+      {
+        "id": "team",
+        "label": "Dla zespołu",
+        "text": "Mój wynik z tego tygodnia: {weekly} {weekly_breaks} i {streak} {days_noun} passy bez wielogodzinnego siedzenia ciurkiem.\n\nJeśli też wpadacie w ciąg przy ekranie i ignorujecie zwykłe przypomnienia, polecam darmowy Przerywnik na Windows. Przerywa autopilota, ale zostawia pełną kontrolę: eplecy.pl/przerywnik\n\nPolecam",
+      "zero_text": "Jeśli wpadacie w ciąg przy ekranie i ignorujecie zwykłe przypomnienia, możecie wypróbować Przerywnik na Windows.\n\nDarmowa aplikacja: eplecy.pl/przerywnik\n\nPolecam"
+      },
+      {
+        "id": "short_result",
+        "label": "Sam konkret",
+        "text": "{weekly} {weekly_breaks} w tym tygodniu. {minutes} min odpoczynku od monitora. Pomaga mi Przerywnik: pełnoekranowa przerwa zamiast kolejnego powiadomienia.\n\nZa 0 zł na Windows, bez konta: eplecy.pl/przerywnik\n\nPolecam",
+      "zero_text": "Pełnoekranowa przerwa zamiast kolejnego powiadomienia.\n\nPrzerywnik jest darmowy, działa na Windows i nie wymaga konta: eplecy.pl/przerywnik\n\nPolecam"
+      },
+      {
+        "id": "short_habit",
+        "label": "Mały nawyk",
+        "text": "Łatwo zapomnieć o przerwie. Dlatego u mnie pilnuje jej komputer. W tym tygodniu: {weekly} {weekly_breaks}, {minutes} min bez patrzenia w monitor.\n\nUżywam darmowego Przerywnika na Windows: eplecy.pl/przerywnik\n\nPolecam",
+      "zero_text": "Łatwo zapomnieć o przerwie przy komputerze. Przerywnik pomaga o niej pamiętać.\n\nDarmowa aplikacja na Windows: eplecy.pl/przerywnik\n\nPolecam"
+      }
+    ]
+  }
+}

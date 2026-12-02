@@ -1,0 +1,12 @@
+# Python venv
+.venv/
+__pycache__/
+*.pyc
+.runtime/
+dist/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "language": "pl",
+  "messages": [
+    "Ta myśl zostaje na ekranie. Teraz robimy właściwą przerwę.",
+    "Koniec losowania. Komputer chwilę poczeka, serio.",
+    "Wystarczy wybierania. Teraz dwie minuty bez negocjacji."
+  ]
+}

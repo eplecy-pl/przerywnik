@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "language": "pl",
+  "nudges": [
+    {
+      "id": "project-soft-01",
+      "text": "Więcej spokojnych przerw i materiałów znajdziesz na eplecy.pl.",
+      "action_text": "Odwiedź eplecy.pl",
+      "action_link_key": "project_url",
+      "content_kind": "education",
+      "utm_campaign": "break_nudge_project",
+      "min_breaks_started": 6,
+      "requires_educational_disclaimer": false
+    },
+    {
+      "id": "project-soft-02",
+      "text": "Ten Przerywnik powstał po to, żeby praca przy biurku była trochę lżejsza.",
+      "action_text": "Zobacz projekt",
+      "action_link_key": "project_url",
+      "content_kind": "education",
+      "utm_campaign": "break_nudge_project_about",
+      "min_breaks_started": 6,
+      "requires_educational_disclaimer": false
+    },
+    {
+      "id": "checklista-zdrowego-biurka",
+      "text": "6 wskazówek o sprzęcie i ruchu. Wybierz jedną zmianę na dziś.",
+      "action_text": "Odbierz checklistę",
+      "action_link_key": "checklist_url",
+      "content_kind": "education",
+      "utm_campaign": "break_nudge_checklista",
+      "min_breaks_started": 13,
+      "requires_educational_disclaimer": true,
+      "material_id": "checklista-zdrowego-biurka"
+    },
+    {
+      "id": "koszulka-prostujaca",
+      "text": "Gdy ciało zapomina o postawie, Koszulka Prostująca może mu o niej przypominać w tle.",
+      "action_text": "Zobacz Koszulkę Prostującą",
+      "action_link_key": "product_url",
+      "content_kind": "promotion",
+      "utm_campaign": "break_nudge_koszulka",
+      "min_breaks_started": 25,
+      "requires_mdr": true,
+      "requires_educational_disclaimer": true
+    },
+    {
+      "id": "legacy-zdrowy-rytm-pracy",
+      "text": "Następne dwie minuty są dla oczu, barków i głowy. Komputer naprawdę da sobie radę.",
+      "action_text": "Odwiedź eplecy.pl",
+      "action_link_key": "homepage_url",
+      "content_kind": "education",
+      "utm_campaign": "break_nudge_legacy_zdrowy_rytm",
+      "min_breaks_started": 9999,
+      "requires_educational_disclaimer": true
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+work_time_minutes: 30
+break_time_minutes: 2
+notifications_seconds_before:
+  - 1200
+  - 600
+  - 300
+  - 120
+  - 30
+sound_enabled: false
+notification_duration_seconds: 10
+remote_feed_url: https://eplecy.pl/przerywnik/feed.json
+update_manifest_url: https://eplecy.pl/przerywnik/update.json
+brand_profile_url: https://eplecy.pl/przerywnik/brand.json
+remote_feed_urls:
+  - https://eplecy.pl/przerywnik/feed.json
+update_manifest_urls:
+  - https://eplecy.pl/przerywnik/update.json
+brand_profile_urls:
+  - https://eplecy.pl/przerywnik/brand.json
+brand_ad_frequency: 4
+snooze_minutes: 5
+snooze_short_seconds: 30
+snooze_long_seconds: 300
+feed_refresh_hours: 6
+update_check_hours: 24
+stats:
+  weekly_break_goal: 20
+appearance:
+  app_theme: light
+  background_color: "#050505"
+  background_image: ""
+  show_timer: true
+  show_checklist: true
+  checklist_received: false
+  show_brand_footer: true
+  show_space_hint: true
+  panel_after_manual_start: hide
+content:
+  language: pl
+  tone_mode: balanced
+  educational_materials_enabled: true
+  promotional_materials_enabled: true
+  remote_content_enabled: true
+  quote_max_length: 240
+  allowed_domains:
+    - eplecy.pl
+    - www.eplecy.pl
+gamification:
+  points_enabled: true
+network:
+  update_checks_enabled: true
+
+autorun:
+  enabled: false
+  start_timer_on_launch: true
+onboarding:
+  completed: false
+  version: 5
+  current_step: 1
+  pending_preset: domyslny
+  pending_tone_mode: balanced
+  pending_points_enabled: true
+  pending_update_checks_enabled: true
+  pending_autorun_enabled: true
+  pending_start_timer_on_launch: true
+
+break_time_seconds: 120
+presets:
+  active: domyslny
+  custom:
+    work_time_minutes: 30
+    break_time_minutes: 2
+    break_time_seconds: 120
+    notifications_mode: auto
+behavior:
+  auto_close_break_screen: false
+  afk_enabled: true
+  afk_credit_enabled: true
+  afk_threshold_minutes: 10
+  presentation_mode_enabled: true
+  flow_detection_enabled: true
+  flow_postpone_seconds: 10
+  flow_max_postpone_total_seconds: 90
+  eye_care_enabled: false
+

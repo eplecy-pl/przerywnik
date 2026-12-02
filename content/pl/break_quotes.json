@@ -1,0 +1,480 @@
+{
+  "schema_version": 1,
+  "language": "pl",
+  "tone_profiles": {
+    "humorous": [
+      "wiczenia-pozycja-anio-a-przy-cianie-30-sekund-bez-n-01",
+      "wiczenia-cofnij-g-ow-lekko-do-ty-u-jakby-chcia-zrob-02",
+      "wiczenia-przejd-si-po-pokoju-najkr-tszy-spacer-wiat-05",
+      "wiczenia-zr-b-8-powolnych-kr-e-barkami-najpierw-w-t-06",
+      "wiczenia-unie-r-ce-nad-g-ow-nie-do-maila-do-sufitu-08",
+      "wiczenia-sta-na-palcach-10-razy-ydki-te-siedzia-y-w-09",
+      "oczy-popatrz-daleko-przez-20-sekund-nie-na-drug-11",
+      "oczy-zamknij-oczy-na-10-spokojnych-oddech-w-ekr-12",
+      "oczy-mrugnij-kilka-razy-i-odwr-wzrok-od-ekranu--13",
+      "oddech-oddychaj-tak-jakby-nikt-nie-czeka-na-twoj--16",
+      "motywacyjne-dobra-praca-to-nie-jest-siedzenie-bez-ruch-22",
+      "motywacyjne-najlepsze-nawyki-s-ma-e-tak-ma-e-e-trudno--23",
+      "motywacyjne-twoja-koncentracja-nie-jest-bateri-bez-ado-26",
+      "zabawne-tw-j-fotel-za-tob-nie-t-skni-serio-sprawdz-29",
+      "zabawne-krzes-o-prowadzi-1-0-wsta-i-wyr-wnaj-30",
+      "zabawne-je-li-komputer-m-g-by-m-wi-te-poprosi-by-o-31",
+      "zabawne-nie-jeste-kablem-hdmi-mo-esz-si-ruszy-32",
+      "zabawne-plecy-w-a-nie-wys-a-y-zg-oszenie-do-suppor-33",
+      "zabawne-to-nie-jest-bunt-aplikacji-to-uprzejmy-zam-34",
+      "zabawne-jeszcze-jeden-mail-nie-ucieknie-twoja-szyj-35",
+      "praca-wsta-teraz-eby-za-15-minut-nie-czyta-tego--39",
+      "praca-przerwa-ko-czy-p-tl-scrollowania-to-jej-uk-40",
+      "postawa-wyprostuj-si-delikatnie-nie-jak-o-nierz-ja-45",
+      "biurko-laptop-stanowisko-48",
+      "regeneracja-rozprostuj-palce-d-onie-te-robi-y-dzisiaj--52",
+      "regeneracja-sta-bokiem-do-biurka-zmie-perspektyw-dos-o-55",
+      "reset-dwie-minuty-bez-ekranu-luksus-kt-ry-nic-ni-60"
+    ],
+    "serious": [
+      "wiczenia-zr-b-5-spokojnych-przysiad-w-i-przeci-gnij-03",
+      "wiczenia-sta-z-cz-d-onie-za-plecami-otw-rz-klatk-pi-04",
+      "wiczenia-oprzyj-d-onie-o-biurko-i-odejd-biodrami-do-07",
+      "wiczenia-zr-b-kota-i-krow-je-li-masz-miejsce-je-li--10",
+      "oczy-sp-jrz-przez-okno-je-li-nie-masz-okna-sp-j-14",
+      "oddech-wdech-przez-nos-wydech-d-u-szy-ni-wdech-po-15",
+      "oddech-rozlu-nij-szcz-k-j-zyk-odklej-od-podniebie-17",
+      "nawodnienie-napij-si-wody-nie-dlatego-e-aplikacja-kaza-18",
+      "nawodnienie-szklanka-wody-teraz-kawa-mo-e-poczeka-90-s-19",
+      "nawodnienie-je-li-nie-pami-tasz-kiedy-ostatnio-pi-e-wo-20",
+      "motywacyjne-nie-musisz-zmienia-ycia-wsta-na-dwie-minut-21",
+      "motywacyjne-ta-przerwa-nie-zabiera-czasu-ona-oddaje-ci-24",
+      "motywacyjne-doko-czysz-najpierw-wsta-25",
+      "motywacyjne-przerwa-to-nie-nagroda-po-pracy-to-cz-prac-27",
+      "motywacyjne-dzisiaj-wygrywa-osoba-kt-ra-wraca-do-pracy-28",
+      "praca-zapisz-jedn-rzecz-kt-r-robisz-po-przerwie--36",
+      "praca-nie-otwieraj-nowej-zak-adki-zamknij-oczy-w-37",
+      "praca-po-przerwie-wybierz-jedno-zadanie-nie-pi-j-38",
+      "postawa-rozlu-nij-barki-one-nie-musz-dotyka-uszu-41",
+      "postawa-ustaw-stopy-na-pod-odze-cia-o-lubi-wiedzie-42",
+      "postawa-przesu-miednic-poruszaj-barkami-rozlu-nij--43",
+      "postawa-zmie-pozycj-najgorsza-pozycja-to-cz-sto-ta-44",
+      "biurko-monitor-01",
+      "biurko-mysz-bli-ej-cia-a-nadgarstek-spokojniej-ma-47",
+      "materialy-eplecy-checklista-49",
+      "materialy-eplecy-koszulka-50",
+      "materialy-eplecy-timer-koszulka-51",
+      "regeneracja-odejd-od-ekranu-tak-eby-nie-widzie-powiado-53",
+      "regeneracja-w-tej-przerwie-nie-sprawdzaj-telefonu-to-b-54",
+      "regeneracja-je-li-mo-esz-zr-b-20-krok-w-je-li-nie-mo-e-56",
+      "reset-ramiona-w-d-opatki-lekko-do-ty-u-wydech-i--57",
+      "reset-pomy-l-co-jest-jedn-rzecz-kt-r-warto-zrobi-58",
+      "reset-nie-walcz-z-przerw-ona-jest-tu-po-twojej-s-59",
+      "reset-dwie-minuty-bez-ekranu-luksus-kt-ry-nic-ni-60",
+      "reset-najpierw-cia-o-potem-taski-61"
+    ]
+  },
+  "quotes": [
+    {
+      "category": "Ćwiczenia",
+      "text": "Pozycja anioła przy ścianie. 30 sekund. Bez negocjacji.",
+      "requires_educational_disclaimer": true,
+      "id": "wiczenia-pozycja-anio-a-przy-cianie-30-sekund-bez-n-01"
+    },
+    {
+      "category": "Ćwiczenia",
+      "text": "Cofnij głowę lekko do tyłu. Jakbyś chciał zrobić drugi podbródek. Szyja lubi takie resety.",
+      "requires_educational_disclaimer": true,
+      "id": "wiczenia-cofnij-g-ow-lekko-do-ty-u-jakby-chcia-zrob-02"
+    },
+    {
+      "category": "Ćwiczenia",
+      "text": "Zrób 5 spokojnych przysiadów i ściągnij ramiona do tyłu.",
+      "requires_educational_disclaimer": true,
+      "id": "wiczenia-zr-b-5-spokojnych-przysiad-w-i-przeci-gnij-03"
+    },
+    {
+      "category": "Ćwiczenia",
+      "text": "Stań. Złącz dłonie za plecami. Otwórz klatkę piersiową. Oddychaj.",
+      "requires_educational_disclaimer": true,
+      "id": "wiczenia-sta-z-cz-d-onie-za-plecami-otw-rz-klatk-pi-04"
+    },
+    {
+      "category": "Ćwiczenia",
+      "text": "Przejdź się po pokoju. Najkrótszy spacer świata też jest lepszy niż kolejne 2 minuty zgarbienia.",
+      "requires_educational_disclaimer": true,
+      "id": "wiczenia-przejd-si-po-pokoju-najkr-tszy-spacer-wiat-05"
+    },
+    {
+      "category": "Ćwiczenia",
+      "text": "Zrób 8 powolnych krążeń ramionami. Najpierw w tył. Potem jeszcze raz w tył, bo przód już dziś wygrał za dużo.",
+      "requires_educational_disclaimer": true,
+      "id": "wiczenia-zr-b-8-powolnych-kr-e-barkami-najpierw-w-t-06"
+    },
+    {
+      "category": "Ćwiczenia",
+      "text": "Wstań. Następnie kilka razy stań na palcach.",
+      "requires_educational_disclaimer": true,
+      "id": "wiczenia-oprzyj-d-onie-o-biurko-i-odejd-biodrami-do-07"
+    },
+    {
+      "category": "Ćwiczenia",
+      "text": "Unieś ręce nad głowę. Nie do maila. Do sufitu.",
+      "requires_educational_disclaimer": true,
+      "id": "wiczenia-unie-r-ce-nad-g-ow-nie-do-maila-do-sufitu-08"
+    },
+    {
+      "category": "Ćwiczenia",
+      "text": "Stań na palcach 10 razy. Łydki też siedziały w tym spotkaniu.",
+      "requires_educational_disclaimer": true,
+      "id": "wiczenia-sta-na-palcach-10-razy-ydki-te-siedzia-y-w-09"
+    },
+    {
+      "category": "Ćwiczenia",
+      "text": "Zrób kota i krowę, jeśli masz miejsce. Jeśli nie masz, chociaż wstań i poruszaj biodrami.",
+      "requires_educational_disclaimer": true,
+      "id": "wiczenia-zr-b-kota-i-krow-je-li-masz-miejsce-je-li--10"
+    },
+    {
+      "category": "Oczy",
+      "text": "Popatrz daleko przez 20 sekund. Nie na drugi monitor. Daleko.",
+      "requires_educational_disclaimer": true,
+      "id": "oczy-popatrz-daleko-przez-20-sekund-nie-na-drug-11"
+    },
+    {
+      "category": "Oczy",
+      "text": "Zamknij oczy na 10 spokojnych oddechów. Ekran się nie obrazi.",
+      "requires_educational_disclaimer": true,
+      "id": "oczy-zamknij-oczy-na-10-spokojnych-oddech-w-ekr-12"
+    },
+    {
+      "category": "Oczy",
+      "text": "Mrugnij kilka razy i odwróć wzrok od ekranu. Tak, telefon to też ekran.",
+      "requires_educational_disclaimer": true,
+      "id": "oczy-mrugnij-kilka-razy-i-odwr-wzrok-od-ekranu--13"
+    },
+    {
+      "category": "Oczy",
+      "text": "Spójrz przez okno. Jeśli nie masz okna, spójrz na najdalszy punkt w pokoju.",
+      "requires_educational_disclaimer": true,
+      "id": "oczy-sp-jrz-przez-okno-je-li-nie-masz-okna-sp-j-14"
+    },
+    {
+      "category": "Oddech",
+      "text": "Wdech przez nos. Wydech dłuższy niż wdech. Powtórz 5 razy.",
+      "requires_educational_disclaimer": true,
+      "id": "oddech-wdech-przez-nos-wydech-d-u-szy-ni-wdech-po-15"
+    },
+    {
+      "category": "Oddech",
+      "text": "Oddychaj tak spokojnie, jakby nikt nie czekał na Twoją odpowiedź.",
+      "requires_educational_disclaimer": true,
+      "id": "oddech-oddychaj-tak-jakby-nikt-nie-czeka-na-twoj--16"
+    },
+    {
+      "category": "Oddech",
+      "text": "Rozluźnij szczękę. Język odklej od podniebienia. Tak, to też się spina.",
+      "requires_educational_disclaimer": true,
+      "id": "oddech-rozlu-nij-szcz-k-j-zyk-odklej-od-podniebie-17"
+    },
+    {
+      "category": "Nawodnienie",
+      "text": "Napij się wody. Nie dlatego, że aplikacja kazała. Dlatego, że ciało pracuje cały dzień.",
+      "requires_educational_disclaimer": true,
+      "id": "nawodnienie-napij-si-wody-nie-dlatego-e-aplikacja-kaza-18"
+    },
+    {
+      "category": "Nawodnienie",
+      "text": "Szklanka wody teraz. Kawa może chwilę poczekać.",
+      "requires_educational_disclaimer": true,
+      "id": "nawodnienie-szklanka-wody-teraz-kawa-mo-e-poczeka-90-s-19"
+    },
+    {
+      "category": "Nawodnienie",
+      "text": "Jeśli nie pamiętasz, kiedy ostatnio piłeś wodę, to jest odpowiedź.",
+      "requires_educational_disclaimer": true,
+      "id": "nawodnienie-je-li-nie-pami-tasz-kiedy-ostatnio-pi-e-wo-20"
+    },
+    {
+      "category": "Motywacyjne",
+      "text": "Nie musisz zmieniać życia. Wstań na dwie minuty. To wystarczy na teraz.",
+      "id": "motywacyjne-nie-musisz-zmienia-ycia-wsta-na-dwie-minut-21"
+    },
+    {
+      "category": "Motywacyjne",
+      "text": "Siedzenie bez ruchu kosztem zdrowia to nie jest zwycięstwo.",
+      "id": "motywacyjne-dobra-praca-to-nie-jest-siedzenie-bez-ruch-22"
+    },
+    {
+      "category": "Motywacyjne",
+      "text": "Najlepsze nawyki są małe. Tak małe, że trudno się z nimi kłócić.",
+      "id": "motywacyjne-najlepsze-nawyki-s-ma-e-tak-ma-e-e-trudno--23"
+    },
+    {
+      "category": "Motywacyjne",
+      "text": "Ta przerwa nie zabiera czasu. Ona oddaje Ci trochę głowy.",
+      "id": "motywacyjne-ta-przerwa-nie-zabiera-czasu-ona-oddaje-ci-24"
+    },
+    {
+      "category": "Motywacyjne",
+      "text": "Dokończysz. Najpierw wstań.",
+      "id": "motywacyjne-doko-czysz-najpierw-wsta-25"
+    },
+    {
+      "category": "Motywacyjne",
+      "text": "Twoja koncentracja nie jest baterią bez ładowarki.",
+      "id": "motywacyjne-twoja-koncentracja-nie-jest-bateri-bez-ado-26"
+    },
+    {
+      "category": "Motywacyjne",
+      "text": "Przerwa to nie nagroda po pracy. To część pracy.",
+      "id": "motywacyjne-przerwa-to-nie-nagroda-po-pracy-to-cz-prac-27"
+    },
+    {
+      "category": "Motywacyjne",
+      "text": "Dzisiaj wygrywa osoba, która wraca do pracy po przerwie z jaśniejszą głową.",
+      "id": "motywacyjne-dzisiaj-wygrywa-osoba-kt-ra-wraca-do-pracy-28"
+    },
+    {
+      "category": "Zabawne",
+      "text": "Twój fotel za Tobą nie tęskni. Serio. Sprawdziłem.",
+      "id": "zabawne-tw-j-fotel-za-tob-nie-t-skni-serio-sprawdz-29"
+    },
+    {
+      "category": "Zabawne",
+      "text": "Krzesło prowadzi 1:0. Wstań i wyrównaj.",
+      "id": "zabawne-krzes-o-prowadzi-1-0-wsta-i-wyr-wnaj-30"
+    },
+    {
+      "category": "Zabawne",
+      "text": "Jeśli komputer mógłby mówić, też poprosiłby o chwilę przerwy.",
+      "id": "zabawne-je-li-komputer-m-g-by-m-wi-te-poprosi-by-o-31"
+    },
+    {
+      "category": "Zabawne",
+      "text": "Nie jesteś kablem HDMI. Możesz się ruszyć.",
+      "id": "zabawne-nie-jeste-kablem-hdmi-mo-esz-si-ruszy-32"
+    },
+    {
+      "category": "Zabawne",
+      "text": "Plecy właśnie wysłały zgłoszenie do supportu. Status: wstań.",
+      "id": "zabawne-plecy-w-a-nie-wys-a-y-zg-oszenie-do-suppor-33"
+    },
+    {
+      "category": "Zabawne",
+      "text": "Ta przerwa to nie jest bunt komputera. To uprzejmy zamach na bezruch.",
+      "id": "zabawne-to-nie-jest-bunt-aplikacji-to-uprzejmy-zam-34"
+    },
+    {
+      "category": "Zabawne",
+      "text": "Jeszcze jeden mail nie ucieknie. Twoja szyja próbuje od rana.",
+      "id": "zabawne-jeszcze-jeden-mail-nie-ucieknie-twoja-szyj-35"
+    },
+    {
+      "category": "Praca",
+      "text": "Zapisz jedną rzecz, którą zrobisz po przerwie i wstań.",
+      "id": "praca-zapisz-jedn-rzecz-kt-r-robisz-po-przerwie--36"
+    },
+    {
+      "category": "Praca",
+      "text": "Nie otwieraj nowej zakładki. Zamknij oczy, wstań, wróć do jednej rzeczy.",
+      "id": "praca-nie-otwieraj-nowej-zak-adki-zamknij-oczy-w-37"
+    },
+    {
+      "category": "Praca",
+      "text": "Po przerwie wybierz jedno zadanie. Nie pięć. Jedno.",
+      "id": "praca-po-przerwie-wybierz-jedno-zadanie-nie-pi-j-38"
+    },
+    {
+      "category": "Praca",
+      "text": "Wstań teraz, żeby za 15 minut nie czytać tego samego zdania trzeci raz.",
+      "id": "praca-wsta-teraz-eby-za-15-minut-nie-czyta-tego--39"
+    },
+    {
+      "category": "Praca",
+      "text": "Przerwa kończy pętlę scrollowania. To jej ukryta supermoc.",
+      "id": "praca-przerwa-ko-czy-p-tl-scrollowania-to-jej-uk-40"
+    },
+    {
+      "category": "Postawa",
+      "text": "Rozluźnij barki. One nie muszą dotykać uszu.",
+      "requires_educational_disclaimer": true,
+      "id": "postawa-rozlu-nij-barki-one-nie-musz-dotyka-uszu-41"
+    },
+    {
+      "category": "Postawa",
+      "text": "Ustaw stopy na podłodze. Ciało lubi wiedzieć, gdzie jest ziemia.",
+      "requires_educational_disclaimer": true,
+      "id": "postawa-ustaw-stopy-na-pod-odze-cia-o-lubi-wiedzie-42"
+    },
+    {
+      "category": "Postawa",
+      "text": "Przesuń miednicę, poruszaj barkami, rozluźnij kark. Tylko spokojnie! To nie pokaz akrobatyki.",
+      "requires_educational_disclaimer": true,
+      "id": "postawa-przesu-miednic-poruszaj-barkami-rozlu-nij--43"
+    },
+    {
+      "category": "Postawa",
+      "text": "Zmień pozycję. Najgorsza pozycja to ta sama cały czas.",
+      "requires_educational_disclaimer": true,
+      "id": "postawa-zmie-pozycj-najgorsza-pozycja-to-cz-sto-ta-44"
+    },
+    {
+      "category": "Postawa",
+      "text": "Wyprostuj się delikatnie i weź głęboki wdech.",
+      "requires_educational_disclaimer": true,
+      "id": "postawa-wyprostuj-si-delikatnie-nie-jak-o-nierz-ja-45"
+    },
+    {
+      "category": "Biurko",
+      "text": "Sprawdź monitor. Górna krawędź mniej więcej na wysokości oczu? Jeśli nie, popraw po przerwie.",
+      "content_kind": "education",
+      "requires_educational_disclaimer": true,
+      "id": "biurko-monitor-01",
+      "brand_nudge": {
+        "text": "6 praktycznych wskazówek o sprzęcie i ruchu.",
+        "action_text": "Odbierz Checklistę Zdrowego Biurka",
+        "content_kind": "education",
+        "utm_campaign": "break_nudge_biurko-monitor-01",
+        "min_breaks_started": 13,
+        "requires_mdr": false,
+        "requires_educational_disclaimer": true,
+        "action_link_key": "checklist_url",
+        "material_id": "checklista-zdrowego-biurka"
+      }
+    },
+    {
+      "category": "Biurko",
+      "text": "Mysz bliżej ciała. Małe rzeczy robią różnicę po setkach godzin.",
+      "requires_educational_disclaimer": true,
+      "id": "biurko-mysz-bli-ej-cia-a-nadgarstek-spokojniej-ma-47"
+    },
+    {
+      "category": "Biurko",
+      "text": "Laptop na stole przez cały dzień to nie stanowisko pracy. To kompromis, który lubi się mścić.",
+      "content_kind": "education",
+      "requires_educational_disclaimer": true,
+      "id": "biurko-laptop-stanowisko-48",
+      "brand_nudge": {
+        "text": "6 wskazówek o sprzęcie i ruchu. Wybierz jedną zmianę na dziś.",
+        "action_text": "Sprawdź Checklistę Zdrowego Biurka",
+        "content_kind": "education",
+        "utm_campaign": "break_nudge_biurko-laptop-stanowisko-48",
+        "min_breaks_started": 13,
+        "requires_mdr": false,
+        "requires_educational_disclaimer": true,
+        "action_link_key": "checklist_url",
+        "material_id": "checklista-zdrowego-biurka"
+      }
+    },
+    {
+      "category": "Materiały eplecy",
+      "text": "Checklista Zdrowego Biurka: 6 wskazówek o sprzęcie i ruchu w ciągu dnia.",
+      "action_text": "Odbierz Checklistę Zdrowego Biurka",
+      "content_kind": "education",
+      "requires_educational_disclaimer": true,
+      "id": "materialy-eplecy-checklista-49",
+      "brand_nudge": {
+        "text": "6 wskazówek o sprzęcie i ruchu. Wybierz jedną zmianę na dziś.",
+        "action_text": "Odbierz Checklistę Zdrowego Biurka",
+        "content_kind": "education",
+        "utm_campaign": "break_nudge_materialy-eplecy-checklista-49",
+        "min_breaks_started": 13,
+        "requires_mdr": false,
+        "requires_educational_disclaimer": true,
+        "action_link_key": "checklist_url",
+        "material_id": "checklista-zdrowego-biurka"
+      },
+      "action_link_key": "checklist_url",
+      "material_id": "checklista-zdrowego-biurka",
+      "utm_campaign": "quote_material"
+    },
+    {
+      "category": "Materiały eplecy",
+      "text": "Koszulka Prostująca przypomina ciału o postawie w tle. Bez alarmów, bez aplikacji na telefonie.",
+      "action_link": "https://eplecy.pl/koszulka-prostujaca/?utm_source=przerywnik&utm_medium=app&utm_campaign=quote_koszulka",
+      "action_text": "Zobacz Koszulkę Prostującą",
+      "content_kind": "promotion",
+      "requires_mdr": true,
+      "requires_educational_disclaimer": true,
+      "id": "materialy-eplecy-koszulka-50",
+      "brand_nudge": {
+        "text": "Jeśli chcesz wsparcia poza przerwami, zobacz Koszulkę Prostującą.",
+        "action_text": "Zobacz Koszulkę Prostującą",
+        "content_kind": "promotion",
+        "action_link": "https://eplecy.pl/koszulka-prostujaca/?utm_source=przerywnik&utm_medium=app&utm_campaign=quote_koszulka",
+        "utm_campaign": "break_nudge_materialy-eplecy-koszulka-50",
+        "min_breaks_started": 25,
+        "requires_mdr": true,
+        "requires_educational_disclaimer": true
+      }
+    },
+    {
+      "category": "Materiały eplecy",
+      "text": "Ten timer pilnuje przerw. Koszulka Prostująca pilnuje przypominania o postawie.",
+      "action_link": "https://eplecy.pl/koszulka-prostujaca/?utm_source=przerywnik&utm_medium=app&utm_campaign=quote_timer_koszulka",
+      "action_text": "Sprawdź na eplecy.pl",
+      "content_kind": "promotion",
+      "requires_mdr": true,
+      "requires_educational_disclaimer": true,
+      "id": "materialy-eplecy-timer-koszulka-51",
+      "brand_nudge": {
+        "text": "Timer pilnuje przerw. Koszulka przypomina o postawie w tle.",
+        "action_text": "Sprawdź na eplecy.pl",
+        "content_kind": "promotion",
+        "action_link": "https://eplecy.pl/koszulka-prostujaca/?utm_source=przerywnik&utm_medium=app&utm_campaign=quote_timer_koszulka",
+        "utm_campaign": "break_nudge_materialy-eplecy-timer-koszulka-51",
+        "min_breaks_started": 25,
+        "requires_mdr": true,
+        "requires_educational_disclaimer": true
+      }
+    },
+    {
+      "category": "Regeneracja",
+      "text": "Rozprostuj palce. Dłonie też robiły dzisiaj etat.",
+      "requires_educational_disclaimer": true,
+      "id": "regeneracja-rozprostuj-palce-d-onie-te-robi-y-dzisiaj--52"
+    },
+    {
+      "category": "Regeneracja",
+      "text": "Odejdź od ekranu tak, żeby nie widzieć powiadomień. Inaczej to tylko udawana przerwa.",
+      "id": "regeneracja-odejd-od-ekranu-tak-eby-nie-widzie-powiado-53"
+    },
+    {
+      "category": "Regeneracja",
+      "text": "W tej przerwie nie sprawdzaj telefonu. To tylko mniejszy ekran.",
+      "id": "regeneracja-w-tej-przerwie-nie-sprawdzaj-telefonu-to-b-54"
+    },
+    {
+      "category": "Regeneracja",
+      "text": "Stań bokiem do biurka. Zmień perspektywę dosłownie.",
+      "id": "regeneracja-sta-bokiem-do-biurka-zmie-perspektyw-dos-o-55"
+    },
+    {
+      "category": "Regeneracja",
+      "text": "Jeśli możesz, zrób 20 kroków. Jeśli nie możesz, zrób 10. Jeśli nie możesz, chociaż wstań.",
+      "id": "regeneracja-je-li-mo-esz-zr-b-20-krok-w-je-li-nie-mo-e-56"
+    },
+    {
+      "category": "Reset",
+      "text": "Ramiona w dół. Łopatki lekko do tyłu. Wydech. I jeszcze raz.",
+      "requires_educational_disclaimer": true,
+      "id": "reset-ramiona-w-d-opatki-lekko-do-ty-u-wydech-i--57"
+    },
+    {
+      "category": "Reset",
+      "text": "Pomyśl: co jest jedną rzeczą, którą warto zrobić po powrocie? Tylko jedną.",
+      "id": "reset-pomy-l-co-jest-jedn-rzecz-kt-r-warto-zrobi-58"
+    },
+    {
+      "category": "Reset",
+      "text": "Nie walcz z przerwą. Ona jest po Twojej stronie.",
+      "id": "reset-nie-walcz-z-przerw-ona-jest-tu-po-twojej-s-59"
+    },
+    {
+      "category": "Reset",
+      "text": "Chwila bez ekranu. Luksus, który nic nie kosztuje.",
+      "id": "reset-dwie-minuty-bez-ekranu-luksus-kt-ry-nic-ni-60"
+    },
+    {
+      "category": "Reset",
+      "text": "Najpierw ciało. Potem taski.",
+      "id": "reset-najpierw-cia-o-potem-taski-61"
+    }
+  ]
+}
