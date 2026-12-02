@@ -1,0 +1,89 @@
+name: Test MSIX installation
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_run:
+        description: Run ID of a successful Windows build on main
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  install:
+    runs-on: windows-2025
+    steps:
+      - name: Fetch the QA package
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN: ${{ inputs.build_run }}
+        run: |
+          if ($env:BUILD_RUN -notmatch '^[1-9][0-9]+$') { throw 'Enter a GitHub Actions run ID.' }
+          $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:BUILD_RUN" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $run.conclusion -ne 'success' -or
+              $run.path -ne '.github/workflows/windows.yml' -or $run.event -ne 'workflow_dispatch' -or
+              $run.head_branch -ne 'main' -or $run.head_repository.full_name -ne $env:GITHUB_REPOSITORY) {
+            throw 'The input must be a successful build dispatched on the main branch of this repository.'
+          }
+          gh run download $env:BUILD_RUN --repo $env:GITHUB_REPOSITORY --name Przerywnik-MSIX-QA-unsigned --dir "$env:RUNNER_TEMP/msix-qa"
+      - name: Sign, install, launch and uninstall in the test runner
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Use an ephemeral GitHub-hosted runner.' }
+          $name = 'Przerywnik.ContinuousIntegrationQA'
+          if (Get-AppxPackage -Name $name) { throw 'The QA package is already installed.' }
+          $files = @(Get-ChildItem "$env:RUNNER_TEMP/msix-qa" -File -Filter '*.msix')
+          if ($files.Count -ne 1) { throw 'Expected exactly one MSIX package.' }
+          $package = $files[0].FullName
+          $kits = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+          $signTool = Get-ChildItem $kits -Directory | Where-Object Name -Match '^\d+\.\d+\.\d+\.\d+$' |
+            Sort-Object { [version]$_.Name } -Descending | ForEach-Object { Join-Path $_.FullName 'x64\signtool.exe' } |
+            Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $signTool) { throw 'SignTool is missing from the Windows SDK.' }
+          $cert = New-SelfSignedCertificate -Subject 'CN=Przerywnik CI QA ONLY' -Type CodeSigningCert -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddDays(1)
+          try {
+            & $signTool sign /fd SHA256 /sha1 $cert.Thumbprint $package
+            if ($LASTEXITCODE -ne 0) { throw 'Could not sign the test copy.' }
+            $certPath = Join-Path $env:RUNNER_TEMP 'przerywnik-ci-qa.cer'
+            Export-Certificate -Cert $cert -FilePath $certPath | Out-Null
+            Import-Certificate -FilePath $certPath -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+            Add-AppxPackage -Path $package
+            $installed = Get-AppxPackage -Name $name
+            if (-not $installed) { throw 'Windows did not register the QA package.' }
+            $localState = Join-Path $env:LOCALAPPDATA "Packages\$($installed.PackageFamilyName)\LocalState"
+            New-Item -ItemType Directory -Force -Path $localState | Out-Null
+            $trace = Join-Path $localState 'ci-smoke.log'
+            $result = Join-Path $localState 'ci-smoke-exit.txt'
+            $exe = Join-Path $installed.InstallLocation 'Przerywnik.exe'
+            $script = '$env:BREAKKEEPER_SMOKE_TRACE = ''{0}''; $p = Start-Process -FilePath ''{1}'' -ArgumentList ''--smoke-test'' -Wait -PassThru; Set-Content -LiteralPath ''{2}'' -Value $p.ExitCode'
+            $command = $script -f $trace.Replace("'", "''"), $exe.Replace("'", "''"), $result.Replace("'", "''")
+            $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($command))
+            $launch = @{
+              PackageFamilyName = $installed.PackageFamilyName
+              AppId = 'Przerywnik'
+              Command = "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
+              Args = "-NoProfile -NonInteractive -EncodedCommand $encoded"
+              PreventBreakaway = $true
+            }
+            Invoke-CommandInDesktopPackage @launch
+            $deadline = (Get-Date).AddSeconds(50)
+            while (-not (Test-Path -LiteralPath $result) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 1 }
+            if (-not (Test-Path -LiteralPath $result)) { throw 'The packaged app did not return a smoke result.' }
+            $stages = Get-Content -LiteralPath $trace
+            if ((Get-Content -LiteralPath $result) -ne '0' -or -not ($stages -match 'ui-destroyed') -or
+                -not (Test-Path -LiteralPath (Join-Path $localState 'eplecy\Przerywnik'))) {
+              throw "Packaged smoke failed. Stages: $($stages -join ', ')"
+            }
+            Write-Output 'MSIX installed and started in package context. Package-local profile verified.'
+          } finally {
+            $installed = Get-AppxPackage -Name $name
+            if ($installed) { Remove-AppxPackage -Package $installed.PackageFullName }
+            Remove-Item -LiteralPath "Cert:\LocalMachine\TrustedPeople\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath "Cert:\CurrentUser\My\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
+          }
+          if (Get-AppxPackage -Name $name) { throw 'The QA package remained registered.' }
