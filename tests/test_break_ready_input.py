@@ -148,7 +148,7 @@ class RealTkBreakReadyTests(unittest.TestCase):
             self.app._complete_break()
         self.root.update()
 
-    def test_held_key_repeat_space_and_fresh_release_return_once(self):
+    def test_held_enter_repeat_and_fresh_release_return_once(self):
         self.key("Return")
         self.ready()
         for _ in range(3):
@@ -160,11 +160,6 @@ class RealTkBreakReadyTests(unittest.TestCase):
         self.pump(80)
         action = self.app.break_action_btn
         action.focus_set()
-        for _ in range(4):
-            self.key("space", target=action)
-            self.key("space", False, target=action)
-        self.pump(240)
-        self.assertTrue(self.app.is_break)
         self.key("Return")
         self.assertEqual(action.cget("text"), "Wracam do pracy…")
         self.pump(250)
@@ -176,6 +171,24 @@ class RealTkBreakReadyTests(unittest.TestCase):
         self.assertEqual(self.app.stats.snapshot()["total_breaks_completed"], 1)
         self.assertEqual(self.app._break_refocus_ids, set())
         self.assertIsNone(self.app._break_input_tag)
+
+    def test_space_changes_thought_during_countdown_and_only_a_fresh_press_returns(self):
+        self.app.quote_cycles_left = 3
+        self.app._select_primary_quote = mock.Mock(return_value={"text": "Kolejna myśl."})
+        self.app._select_brand_nudge = mock.Mock(return_value=None)
+        cycles = self.app.quote_cycles_left
+        self.key("space")
+        self.assertEqual(self.app.quote_cycles_left, cycles - 1)
+        self.ready()
+        self.key("space", False)
+        self.pump(260)
+        self.assertTrue(self.app.is_break, "release of the countdown Space must not close READY")
+        self.key("space")
+        self.key("space")  # an autorepeat press is still one held key
+        self.key("space", False)
+        self.pump(300)
+        self.assertFalse(self.app.is_break)
+        self.assertEqual(self.app.stats.snapshot()["total_work_returns"], 1)
 
     def test_preheld_pointer_and_second_monitor_double_click_consumed(self):
         self.click(self.logo)
@@ -223,12 +236,22 @@ class RealTkBreakReadyTests(unittest.TestCase):
             self.assertLessEqual(panel.winfo_y() + panel.winfo_height(), 600)
             self.assertGreaterEqual(item["action"].winfo_height(), 76)
             self.assertEqual(item["title"].cget("text"), "Przerwa ukończona")
-            self.assertNotIn("Spacja", item["hint"].cget("text"))
+            self.assertIn("Spację", item["hint"].cget("text"))
             title, action, hint = (item[key] for key in ("title", "action", "hint"))
             above = action.winfo_y() - (title.winfo_y() + title.winfo_height())
             below = hint.winfo_y() - (action.winfo_y() + action.winfo_height())
             self.assertGreater(above, 0)
             self.assertLessEqual(abs(above - below), 2)
+        self.app._close_break_windows()
+
+    def test_ready_moves_keyboard_focus_to_return_action(self):
+        self.app._schedule_break_refocus = mock.Mock()
+        self.ready()
+        self.root.update()
+        focused = self.root.focus_get()
+        action = self.app.break_action_btn
+        self.assertIn(focused, (action, action._canvas))
+        self.app._schedule_break_refocus.assert_called_once_with(delays=(80, 250, 700))
         self.app._close_break_windows()
 
     def test_auto_close_still_returns_immediately_and_cancels_refocus(self):

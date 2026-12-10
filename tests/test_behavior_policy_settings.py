@@ -166,6 +166,48 @@ class BehaviorPolicySettingsTests(unittest.TestCase):
             {"exe_path": r"C:\Tools\player.exe"},
         ])
 
+    def test_protected_apps_adds_process_name_on_demand_and_allows_toggle(self):
+        with mock.patch("breakkeeper.ui.protected_apps.open_windows", return_value=[]), \
+                mock.patch("breakkeeper.ui.protected_apps.list_running_processes", return_value=["Acme.exe"]) as list_processes, \
+                mock.patch.object(self.app, "_center_owned_dialog") as center:
+            self.app._edit_protected_apps()
+            dialog = center.call_args.args[0]
+
+            def widgets():
+                pending, found = [dialog], []
+                while pending:
+                    widget = pending.pop()
+                    found.append(widget)
+                    pending.extend(widget.winfo_children())
+                return found
+
+            controls = {widget.cget("text"): widget for widget in widgets()
+                        if isinstance(widget, ctk.CTkButton)}
+            entry = next(widget for widget in widgets() if isinstance(widget, ctk.CTkEntry))
+            entry.insert(0, "Manual.exe")
+            controls["Dodaj .exe"].invoke()
+            controls = {widget.cget("text"): widget for widget in widgets()
+                        if isinstance(widget, ctk.CTkButton)}
+            controls["Odśwież procesy"].invoke()
+            picker = next(widget for widget in widgets() if isinstance(widget, ctk.CTkComboBox))
+            picker.set("Acme.exe")
+            controls = {widget.cget("text"): widget for widget in widgets()
+                        if isinstance(widget, ctk.CTkButton)}
+            controls["Dodaj proces"].invoke()
+            controls = [widget for widget in widgets()
+                        if isinstance(widget, ctk.CTkButton) and widget.cget("text") == "Wyłącz"]
+            controls[0].invoke()
+            buttons = {widget.cget("text"): widget for widget in widgets()
+                       if isinstance(widget, ctk.CTkButton)}
+            buttons["Zastosuj"].invoke()
+        list_processes.assert_called_once_with()
+        self.assertTrue(self.app.save_settings())
+        stored = self.manager.load()["behavior"]["protected_apps_custom"]
+        self.assertEqual(stored, [
+            {"exe_name": "manual.exe", "enabled": False},
+            {"exe_name": "acme.exe"},
+        ])
+
     def test_cancel_and_preview_preserve_saved_policy_and_form_preferences(self):
         before = self.manager.user_file.read_bytes()
         original = deepcopy(self.app.config)

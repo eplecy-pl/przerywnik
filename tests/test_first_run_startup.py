@@ -133,3 +133,26 @@ class FirstRunStartupTests(unittest.TestCase):
         self.assertTrue(app._main_gui_ready)
         self.assertFalse(wizard.winfo_exists())
         start.assert_called_once_with(show_choice_dialog=False)
+
+    def test_custom_rhythm_saves_whole_minutes_and_survives_back_navigation(self):
+        app = self.launch()
+        wizard = app.first_run_wizard
+        wizard.selected_preset_var.set("custom")
+        wizard.custom_work_minutes_var.set("720")
+        wizard.custom_break_minutes_var.set("120")
+        wizard.next_step()
+        self.assertEqual(app.config["presets"]["active"], "custom")
+        self.assertEqual(app.config["work_time_minutes"], 720)
+        self.assertEqual(app.config["break_time_minutes"], 120)
+        self.assertEqual(app.config["break_time_seconds"], 7200)
+        wizard.prev_step()
+        self.assertEqual(wizard.selected_preset_var.get(), "custom")
+        self.assertEqual(wizard.custom_work_minutes_var.get(), "720")
+        self.assertEqual(wizard.custom_break_minutes_var.get(), "120")
+        wizard.custom_work_minutes_var.set("0")
+        before = app.config.copy()
+        with mock.patch("breakkeeper.wizard.messagebox.showerror") as error:
+            wizard.next_step()
+        self.assertEqual(wizard.step, 1)
+        self.assertEqual(app.config, before)
+        error.assert_called_once()

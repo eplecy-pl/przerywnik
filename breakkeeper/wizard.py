@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import math
+import re
 import sys
 from copy import deepcopy
 from pathlib import Path
@@ -70,6 +71,9 @@ class FirstRunWizard(ctk.CTkToplevel):
         self.selected_preset_var = ctk.StringVar(
             value=str(onboarding.get("pending_preset", self.app.config.get("presets", {}).get("active", "domyslny")))
         )
+        custom = self.app.config.get("presets", {}).get("custom", {})
+        self.custom_work_minutes_var = ctk.StringVar(value=str(custom.get("work_time_minutes", 30)))
+        self.custom_break_minutes_var = ctk.StringVar(value=str(custom.get("break_time_minutes", 2)))
         self.tone_mode_var = ctk.StringVar(value=str(onboarding.get("pending_tone_mode", content.get("tone_mode", "balanced"))))
         self.points_enabled_var = ctk.BooleanVar(
             value=bool(onboarding.get("pending_points_enabled", gamification.get("points_enabled", True)))
@@ -220,7 +224,8 @@ class FirstRunWizard(ctk.CTkToplevel):
                     visit(widget)
         visit(self.container)
 
-    def _choice_row(self, parent, variable, code: str, title: str, description: str) -> None:
+    def _choice_row(self, parent, variable, code: str, title: str, description: str,
+                    command=None) -> None:
         row = ctk.CTkFrame(parent, fg_color="transparent")
         row.pack(fill="x", pady=(0, 14))
         row.grid_columnconfigure(1, weight=1)
@@ -228,6 +233,7 @@ class FirstRunWizard(ctk.CTkToplevel):
         radio = ctk.CTkRadioButton(
             row, text="", width=24, variable=variable, value=code,
             hover_color=self.primary_color, fg_color=self.primary_color,
+            command=command,
         )
         radio.grid(row=0, column=0, padx=(0, 10))
         heading = ctk.CTkLabel(row, text=title, font=("Segoe UI", 13, "bold"),
@@ -254,7 +260,34 @@ class FirstRunWizard(ctk.CTkToplevel):
         presets_frame.pack(fill="x", pady=10)
 
         for code, preset in PRESETS.items():
-            self._choice_row(presets_frame, self.selected_preset_var, code, preset.label, preset.description)
+            self._choice_row(presets_frame, self.selected_preset_var, code, preset.label,
+                             preset.description, self._toggle_custom_rhythm_fields)
+        self._choice_row(presets_frame, self.selected_preset_var, "custom", "Własny rytm",
+                         "Ustaw całkowite minuty pracy i przerwy.", self._toggle_custom_rhythm_fields)
+        self.custom_rhythm_frame = ctk.CTkFrame(presets_frame, fg_color="transparent")
+        self.custom_rhythm_frame.pack(fill="x", padx=(34, 0), pady=(0, 12))
+        self._show_custom_rhythm_fields(self.selected_preset_var.get() == "custom")
+
+    @staticmethod
+    def _integer_entry(parent, variable):
+        validate = parent.register(lambda value: value == "" or bool(re.fullmatch(r"[0-9]*", value)))
+        return ctk.CTkEntry(parent, textvariable=variable, width=92, validate="key",
+                            validatecommand=(validate, "%P"))
+
+    def _toggle_custom_rhythm_fields(self) -> None:
+        self._show_custom_rhythm_fields(self.selected_preset_var.get() == "custom")
+
+    def _show_custom_rhythm_fields(self, visible: bool) -> None:
+        if not hasattr(self, "custom_rhythm_frame"):
+            return
+        for widget in self.custom_rhythm_frame.winfo_children():
+            widget.destroy()
+        if not visible:
+            return
+        ctk.CTkLabel(self.custom_rhythm_frame, text="Praca (min)").grid(row=0, column=0, sticky="w", padx=(0, 8))
+        self._integer_entry(self.custom_rhythm_frame, self.custom_work_minutes_var).grid(row=0, column=1, sticky="w", padx=(0, 18))
+        ctk.CTkLabel(self.custom_rhythm_frame, text="Przerwa (min)").grid(row=0, column=2, sticky="w", padx=(0, 8))
+        self._integer_entry(self.custom_rhythm_frame, self.custom_break_minutes_var).grid(row=0, column=3, sticky="w")
 
     def step_2_tone(self) -> None:
         ctk.CTkLabel(self.container, text="Statystyki i osiągnięcia", font=("Segoe UI", 20, "bold")).pack(pady=(0, 6))
@@ -359,6 +392,18 @@ class FirstRunWizard(ctk.CTkToplevel):
         candidate = deepcopy(self.app.config)
         if apply_preset:
             preset = self.selected_preset_var.get()
+            if preset == "custom":
+                try:
+                    work = int(self.custom_work_minutes_var.get())
+                    pause = int(self.custom_break_minutes_var.get())
+                    if not (1 <= work <= 720 and 1 <= pause <= 120):
+                        raise ValueError
+                except (TypeError, ValueError):
+                    _show_message(self, "showerror", "Nieprawidłowy rytm",
+                                  "Podaj całkowite minuty: praca od 1 do 720, przerwa od 1 do 120.")
+                    return False
+                candidate.setdefault("presets", {}).setdefault("custom", {}).update(
+                    work_time_minutes=work, break_time_minutes=pause, break_time_seconds=pause * 60)
             set_preset(candidate, preset)
         onboarding = candidate.setdefault("onboarding", {})
         onboarding["current_step"] = self.step if step is None else step

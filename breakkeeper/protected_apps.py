@@ -21,13 +21,14 @@ class CatalogApp:
     packages: tuple[str, ...] = ()
 
 
-# Executable names are only used for the built-in catalog, never custom entries.
+# Custom executable names are normalized as basenames by normalize_exe_name().
 CATALOG = (
     CatalogApp("teams", "Microsoft Teams", ("teams.exe", "ms-teams.exe"), ("MSTeams_8wekyb3d8bbwe",)),
     CatalogApp("zoom", "Zoom", ("zoom.exe",)),
-    CatalogApp("webex", "Webex", ("webex.exe", "ciscocollabhost.exe")),
+    CatalogApp("webex", "Webex", ("webex.exe", "ciscocollabhost.exe", "atmgr.exe")),
     CatalogApp("slack", "Slack", ("slack.exe",)),
     CatalogApp("discord", "Discord", ("discord.exe",)),
+    CatalogApp("goto", "GoTo", ("goto.exe",)),
     CatalogApp("whatsapp", "WhatsApp", packages=("5319275A.WhatsAppDesktop_cv1g1gvanyjgm",)),
     CatalogApp("signal", "Signal", ("signal.exe",)),
     CatalogApp("telegram", "Telegram", ("telegram.exe",)),
@@ -38,8 +39,32 @@ def _path(path: str) -> str:
     return ntpath.normcase(ntpath.normpath(path)) if path else ""
 
 
+def normalize_exe_name(value: object) -> str | None:
+    """Normalize a manually supplied executable basename; reject paths and non-EXEs."""
+    if not isinstance(value, str):
+        return None
+    name = value.strip()
+    if not name or ntpath.basename(name) != name or not name.casefold().endswith(".exe"):
+        return None
+    return name.casefold()
+
+
+def custom_entry_key(entry: dict) -> tuple[str, str] | None:
+    """Stable identity for a custom protection entry, independent of enabled state."""
+    package = entry.get("package_family")
+    if isinstance(package, str) and package.strip():
+        return "package_family", package.strip().casefold()
+    path = entry.get("exe_path")
+    if isinstance(path, str) and path.strip():
+        return "exe_path", _path(path.strip())
+    name = normalize_exe_name(entry.get("exe_name"))
+    if name:
+        return "exe_name", name
+    return None
+
+
 def matches(identity: AppIdentity | None, enabled_ids, custom_entries) -> bool:
-    """Custom entries are dicts with either exe_path or package_family."""
+    """Custom entries may match an executable path, package, or executable name."""
     if identity is None:
         return False
     path = _path(identity.exe_path)
@@ -50,13 +75,16 @@ def matches(identity: AppIdentity | None, enabled_ids, custom_entries) -> bool:
                                       (package and package in (p.casefold() for p in app.packages))):
             return True
     for entry in custom_entries:
-        if not isinstance(entry, dict):
+        if not isinstance(entry, dict) or entry.get("enabled", True) is False:
             continue
         candidate_package = entry.get("package_family")
         candidate_path = entry.get("exe_path")
+        candidate_name = normalize_exe_name(entry.get("exe_name"))
         if isinstance(candidate_package, str) and candidate_package and package == candidate_package.casefold():
             return True
         if isinstance(candidate_path, str) and candidate_path and path and path == _path(candidate_path):
+            return True
+        if candidate_name and name and candidate_name == name.casefold():
             return True
     return False
 
@@ -88,6 +116,20 @@ if os.name == "nt":
     _kernel.QueryFullProcessImageNameW.restype = wintypes.BOOL
     _kernel.GetPackageFamilyName.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.UINT), wintypes.LPWSTR]
     _kernel.GetPackageFamilyName.restype = ctypes.c_long
+
+    class _PROCESSENTRY32W(ctypes.Structure):
+        _fields_ = (("dwSize", wintypes.DWORD), ("cntUsage", wintypes.DWORD),
+                    ("th32ProcessID", wintypes.DWORD), ("th32DefaultHeapID", ctypes.c_size_t),
+                    ("th32ModuleID", wintypes.DWORD), ("cntThreads", wintypes.DWORD),
+                    ("th32ParentProcessID", wintypes.DWORD), ("pcPriClassBase", ctypes.c_long),
+                    ("dwFlags", wintypes.DWORD), ("szExeFile", wintypes.WCHAR * 260))
+
+    _kernel.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
+    _kernel.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+    _kernel.Process32FirstW.argtypes = [wintypes.HANDLE, ctypes.POINTER(_PROCESSENTRY32W)]
+    _kernel.Process32FirstW.restype = wintypes.BOOL
+    _kernel.Process32NextW.argtypes = [wintypes.HANDLE, ctypes.POINTER(_PROCESSENTRY32W)]
+    _kernel.Process32NextW.restype = wintypes.BOOL
 
     def _process_identity(pid: int) -> AppIdentity | None:
         handle = _kernel.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
@@ -134,6 +176,27 @@ if os.name == "nt":
     def foreground_identity() -> AppIdentity | None:
         return _window_identity(_user.GetForegroundWindow())
 
+    def list_running_processes() -> list[str]:
+        """Return unique process basenames from one explicit, short-lived snapshot."""
+        snapshot = _kernel.CreateToolhelp32Snapshot(0x00000002, 0)  # TH32CS_SNAPPROCESS
+        invalid_handle = ctypes.c_void_p(-1).value
+        if not snapshot or snapshot == invalid_handle:
+            return []
+        names: dict[str, str] = {}
+        try:
+            entry = _PROCESSENTRY32W()
+            entry.dwSize = ctypes.sizeof(entry)
+            if _kernel.Process32FirstW(snapshot, ctypes.byref(entry)):
+                while True:
+                    name = ntpath.basename(entry.szExeFile).strip()
+                    if name.casefold().endswith(".exe"):
+                        names.setdefault(name.casefold(), name)
+                    if not _kernel.Process32NextW(snapshot, ctypes.byref(entry)):
+                        break
+        finally:
+            _kernel.CloseHandle(snapshot)
+        return sorted(names.values(), key=str.casefold)
+
     def open_windows() -> list[WindowApp]:
         apps = {}
         @_callback
@@ -152,4 +215,7 @@ else:
         return None
 
     def open_windows() -> list[WindowApp]:
+        return []
+
+    def list_running_processes() -> list[str]:
         return []

@@ -571,6 +571,8 @@ class BreakEnforcerApp:
         self._break_auto_close = False
         self._return_key_down = False
         self._return_release_id = None
+        self._space_key_down = False
+        self._space_release_id = None
         self.work_time_left = 0
         self.break_time_left = 0
         self._flow_accumulated_seconds = 0
@@ -1301,7 +1303,7 @@ class BreakEnforcerApp:
         self._about_dialog = dialog
         apply_window_icon(dialog)
         dialog.title("O aplikacji — Przerywnik")
-        dialog.geometry("440x300")
+        dialog.geometry("440x340")
         dialog.resizable(False, False)
         dialog.transient(self.root)
         dialog._center_grab_requested = True
@@ -1310,9 +1312,12 @@ class BreakEnforcerApp:
         project = ctk.CTkButton(dialog, text="Otwórz stronę projektu", command=lambda: self._open_tracked_link(
             self.brand.project_url, "about_project"))
         project.pack(pady=(0, 10))
+        contact = ctk.CTkButton(dialog, text="Napisz do nas", command=lambda: self._open_tracked_link(
+            "https://eplecy.pl/kontakt/", "about_contact"))
+        contact.pack(pady=(0, 10))
         close = ctk.CTkButton(dialog, text="Zamknij", command=dialog.destroy)
         close.pack()
-        for button in (project, close):
+        for button in (project, contact, close):
             button._canvas.configure(takefocus=True)
             def activate(_event, button=button):
                 button.invoke()
@@ -2577,7 +2582,7 @@ class BreakEnforcerApp:
         dialogs = protected_apps.open_windows()
         dialog = ctk.CTkToplevel(self.root)
         dialog.title("Chronione aplikacje")
-        dialog.geometry("550x520")
+        dialog.geometry("620x540")
         dialog.transient(self.root)
         dialog._center_grab_requested = True
         apply_window_icon(dialog)
@@ -2587,6 +2592,37 @@ class BreakEnforcerApp:
         footer.pack(fill="x", padx=14, pady=(0, 10))
         feedback = ctk.CTkLabel(footer, text="", wraplength=480)
         feedback.pack(fill="x")
+        window_row = ctk.CTkFrame(footer, fg_color="transparent")
+        window_row.pack(fill="x", pady=(6, 0))
+        exe_row = ctk.CTkFrame(footer, fg_color="transparent")
+        exe_row.pack(fill="x", pady=(4, 0))
+        process_row = ctk.CTkFrame(footer, fg_color="transparent")
+        process_row.pack(fill="x", pady=(4, 0))
+
+        def show_context_menu(event, items) -> str:
+            menu = tk.Menu(dialog, tearoff=0)
+            for label, command in items:
+                menu.add_command(label=label, command=command)
+            try:
+                menu.tk_popup(event.x_root, event.y_root)
+            finally:
+                menu.grab_release()
+            return "break"
+
+        def entry_key(entry: dict):
+            return protected_apps.custom_entry_key(entry)
+
+        def toggle_entry(entry: dict) -> None:
+            if entry.get("enabled", True) is False:
+                entry.pop("enabled", None)
+            else:
+                entry["enabled"] = False
+            render()
+
+        def remove_entry(entry: dict) -> None:
+            if entry in custom:
+                custom.remove(entry)
+            render()
 
         def render() -> None:
             for widget in rows.winfo_children():
@@ -2598,21 +2634,52 @@ class BreakEnforcerApp:
                         disabled.discard(app_id)
                     else:
                         disabled.add(app_id)
-                ctk.CTkCheckBox(rows, text=app.name, variable=var, command=toggle).pack(anchor="w", pady=4)
+                check = ctk.CTkCheckBox(rows, text=app.name, variable=var, command=toggle)
+                check.pack(anchor="w", pady=4)
+                def toggle_catalog(app_id=app.id, selected=var):
+                    selected.set(app_id in disabled)
+                    toggle(app_id, selected)
+                    render()
+                check.bind("<Button-3>", lambda event, app_id=app.id, selected=var:
+                           show_context_menu(event, [("Włącz" if app_id in disabled else "Wyłącz",
+                                                      lambda: toggle_catalog(app_id, selected))]))
             for entry in custom:
                 row = ctk.CTkFrame(rows, fg_color="transparent")
                 row.pack(fill="x", pady=3)
-                label = entry.get("package_family") or Path(entry["exe_path"]).name
-                ctk.CTkLabel(row, text=label, anchor="w", wraplength=360).pack(side="left", fill="x", expand=True)
-                def remove(item=entry) -> None:
-                    custom.remove(item)
-                    render()
-                ctk.CTkButton(row, text="Usuń", width=65, command=remove).pack(side="right")
+                label = (entry.get("package_family") or entry.get("exe_name")
+                         or Path(entry.get("exe_path", "")).name)
+                active = entry.get("enabled", True) is not False
+                title = label if active else f"{label} (wyłączona)"
+                name = ctk.CTkLabel(row, text=title, anchor="w", wraplength=340)
+                name.pack(side="left", fill="x", expand=True)
+                toggle_button = ctk.CTkButton(row, text="Wyłącz" if active else "Włącz", width=78,
+                                              command=lambda item=entry: toggle_entry(item))
+                toggle_button.pack(side="right", padx=(6, 0))
+                remove_button = ctk.CTkButton(row, text="Usuń", width=65,
+                                              command=lambda item=entry: remove_entry(item))
+                remove_button.pack(side="right")
+                actions = [("Wyłącz" if active else "Włącz", lambda item=entry: toggle_entry(item)),
+                           ("Usuń", lambda item=entry: remove_entry(item))]
+                for widget in (row, name, toggle_button, remove_button):
+                    widget.bind("<Button-3>", lambda event, actions=actions:
+                                show_context_menu(event, actions))
 
         def add(entry: dict) -> None:
-            if entry not in custom:
-                custom.append(entry)
+            key = entry_key(entry)
+            if key is None:
+                feedback.configure(text="Podaj poprawną nazwę pliku .exe, np. Teams.exe.")
+                return
+            existing = next((item for item in custom if entry_key(item) == key), None)
+            if existing is not None:
+                if existing.get("enabled", True) is False:
+                    existing.pop("enabled", None)
+                    feedback.configure(text="Ta aplikacja jest już na liście; została ponownie włączona.")
+                else:
+                    feedback.configure(text="Ta aplikacja jest już na liście.")
                 render()
+                return
+            custom.append(entry)
+            render()
             feedback.configure(text="")
 
         def pick_file() -> None:
@@ -2620,10 +2687,9 @@ class BreakEnforcerApp:
             if filename:
                 add({"exe_path": filename})
 
-        selection = ctk.CTkComboBox(footer, values=[
+        selection = ctk.CTkComboBox(window_row, values=[
             f"{index + 1}. {choice.label}" for index, choice in enumerate(dialogs)
         ], state="readonly", width=290)
-        selection.pack(side="left", pady=4)
         selection.set("Wybierz otwartą aplikację")
         def pick_window() -> None:
             number = selection.get().partition(".")[0]
@@ -2633,8 +2699,49 @@ class BreakEnforcerApp:
             identity = dialogs[int(number) - 1].identity
             add({"package_family": identity.package_family} if identity.package_family
                 else {"exe_path": identity.exe_path})
-        ctk.CTkButton(footer, text="Dodaj", command=pick_window, width=65).pack(side="left", padx=6)
-        ctk.CTkButton(footer, text="Wskaż EXE", command=pick_file, width=95).pack(side="left")
+        selection.pack(side="left", pady=4)
+        ctk.CTkButton(window_row, text="Dodaj", command=pick_window, width=65).pack(side="left", padx=6)
+        ctk.CTkButton(window_row, text="Wskaż EXE", command=pick_file, width=95).pack(side="left")
+
+        exe_name_var = ctk.StringVar()
+        exe_name_entry = ctk.CTkEntry(exe_row, textvariable=exe_name_var, placeholder_text="Nazwa pliku .exe", width=260)
+        exe_name_entry.pack(side="left", padx=(0, 4))
+
+        def add_exe_name() -> None:
+            name = protected_apps.normalize_exe_name(exe_name_var.get())
+            if name is None:
+                feedback.configure(text="Wpisz samą nazwę pliku .exe, np. Teams.exe.")
+                return
+            add({"exe_name": name})
+            if not feedback.cget("text"):
+                exe_name_var.set("")
+
+        exe_name_entry.bind("<Return>", lambda _event: (add_exe_name(), "break")[1])
+        ctk.CTkButton(exe_row, text="Dodaj .exe", command=add_exe_name, width=80).pack(side="left")
+
+        process_var = ctk.StringVar(value="")
+        process_picker = ctk.CTkComboBox(process_row, variable=process_var, values=[], state="readonly", width=280)
+        process_picker.pack(side="left", padx=(0, 4))
+
+        def refresh_processes() -> None:
+            names = protected_apps.list_running_processes()
+            process_picker.configure(values=names)
+            if names:
+                process_var.set(names[0])
+                feedback.configure(text=f"Znaleziono {len(names)} nazw procesów.")
+            else:
+                process_var.set("")
+                feedback.configure(text="Nie znaleziono procesów albo Windows nie udostępnił ich listy.")
+
+        def add_selected_process() -> None:
+            name = protected_apps.normalize_exe_name(process_var.get())
+            if name is None:
+                feedback.configure(text="Najpierw odśwież listę i wybierz proces.")
+                return
+            add({"exe_name": name})
+
+        ctk.CTkButton(process_row, text="Odśwież procesy", command=refresh_processes, width=118).pack(side="left", padx=(0, 4))
+        ctk.CTkButton(process_row, text="Dodaj proces", command=add_selected_process, width=105).pack(side="left")
 
         def apply() -> None:
             self.protected_apps_draft_var.set(json.dumps({
@@ -3376,8 +3483,23 @@ class BreakEnforcerApp:
         selected_key = self._preset_key(self.settings_preset_var.get())
         profile = _private_rhythm_profile(candidate, selected_key)
         name = self.profile_name_var.get()
-        private = profile is not None or candidate["presets"]["active"] == "custom" or bool(name.strip()) or alerts_edited
-        if private:
+        keep_unnamed_custom = (
+            selected_key == "custom"
+            and self.config.get("presets", {}).get("active") == "custom"
+            and not name.strip()
+            and not self.profile_save_new_var.get()
+        )
+        private = (
+            profile is not None or bool(name.strip()) or self.profile_save_new_var.get()
+            or (candidate["presets"]["active"] == "custom" and not keep_unnamed_custom)
+            or (alerts_edited and not keep_unnamed_custom)
+        )
+        if keep_unnamed_custom:
+            if alerts_edited:
+                candidate["presets"]["custom"]["notifications_mode"] = "manual"
+                candidate["presets"]["custom"]["notifications_seconds_before"] = entered_alerts
+            apply_preset(candidate, "custom")
+        elif private:
             seed = profile or candidate["presets"]["custom"]
             mode = "manual" if alerts_edited else seed.get("notifications_mode", "auto")
             values = entered_alerts if alerts_edited else seed.get("notifications_seconds_before", [])
@@ -4713,6 +4835,8 @@ class BreakEnforcerApp:
         self._active_break_seconds = self.break_time_left
         self._break_auto_close = bool(effective_behavior(self.config).get("auto_close_break_screen", False))
         self._return_key_down = False
+        self._space_key_down = False
+        self._break_space_armed = False
         self._break_ready_to_return = False
         self._break_pointer_down = False
         self._break_pointer_armed = False
@@ -5254,8 +5378,8 @@ class BreakEnforcerApp:
             "<KeyRelease-Return>": self.on_return_key_release,
             "<KeyPress-Escape>": lambda event: self._on_break_key("escape", True),
             "<KeyRelease-Escape>": lambda event: self._on_break_key("escape", False),
-            "<KeyPress-space>": self.cycle_quote,
-            "<KeyRelease-space>": lambda event: "break",
+            "<KeyPress-space>": lambda event: self._on_break_key("space", True),
+            "<KeyRelease-space>": lambda event: self._on_break_key("space", False),
         }
         for sequence, callback in bindings.items():
             command = self.root.bind_class(tag, sequence, callback)
@@ -5288,7 +5412,7 @@ class BreakEnforcerApp:
         def finish() -> None:
             self._break_exit_after_id = None
             held = any(getattr(self, name, False) for name in (
-                "_return_key_down", "_escape_key_down", "_break_pointer_down"))
+                "_return_key_down", "_escape_key_down", "_space_key_down", "_break_pointer_down"))
             if self.is_break and self._break_ready_to_return and not held:
                 self.return_to_work()
         # Keep the overlay alive through the native double-click interval, so
@@ -5316,8 +5440,10 @@ class BreakEnforcerApp:
         return "break" if ready else None
 
     def _on_break_key(self, key: str, pressed: bool) -> str:
-        down_attr = "_return_key_down" if key == "return" else "_escape_key_down"
-        release_attr = "_return_release_id" if key == "return" else "_escape_release_id"
+        down_attr = {"return": "_return_key_down", "escape": "_escape_key_down",
+                     "space": "_space_key_down"}[key]
+        release_attr = {"return": "_return_release_id", "escape": "_escape_release_id",
+                        "space": "_space_release_id"}[key]
         armed_attr = f"_break_{key}_armed"
         ready = getattr(self, "_break_ready_to_return", False)
         if pressed:
@@ -5330,6 +5456,8 @@ class BreakEnforcerApp:
                 self._mark_break_return_intent()
             elif key == "escape":
                 self.snooze_break()
+            elif key == "space":
+                self.cycle_quote()
         else:
             self._cancel_break_after(release_attr)
             def release() -> None:
@@ -5422,6 +5550,7 @@ class BreakEnforcerApp:
             import ctypes
             for name, virtual_key in (("_return_key_down", 0x0D),
                                       ("_escape_key_down", 0x1B),
+                                      ("_space_key_down", 0x20),
                                       ("_break_pointer_down", 0x01)):
                 if ctypes.windll.user32.GetAsyncKeyState(virtual_key) & 0x8000:
                     setattr(self, name, True)
@@ -5498,6 +5627,11 @@ class BreakEnforcerApp:
             self._bind_break_refocus_tree(window)
         if self._break_ready_elements:
             self.break_action_btn = self._break_ready_elements[0]["action"]
+            try:
+                self.break_action_btn.focus_set()
+            except tk.TclError:
+                pass
+            self._schedule_break_refocus(delays=(80, 250, 700))
 
     def _request_break_return(self) -> None:
         if self.is_break and getattr(self, "_break_ready_to_return", False):
@@ -5621,7 +5755,7 @@ class BreakEnforcerApp:
     def _close_break_windows(self) -> None:
         self._hide_break_snooze_tooltips()
         self._cancel_break_refocus()
-        for attribute in ("_return_release_id", "_escape_release_id", "_break_exit_after_id"):
+        for attribute in ("_return_release_id", "_escape_release_id", "_space_release_id", "_break_exit_after_id"):
             self._cancel_break_after(attribute)
         tag = getattr(self, "_break_input_tag", None)
         if tag:
@@ -6234,12 +6368,21 @@ class BreakEnforcerApp:
             self._schedule_break_refocus()
 
     def _set_link_feedback(self, text: str) -> None:
-        if hasattr(self, "link_feedback_lbl"):
-            self.link_feedback_lbl.config(text=text)
-            if getattr(self, "is_break", False):
-                self._position_break_auxiliary()
-        elif hasattr(self, "status_lbl"):
-            self._set_status_feedback(text=text)
+        feedback = getattr(self, "link_feedback_lbl", None)
+        try:
+            if feedback is not None and feedback.winfo_exists():
+                feedback.config(text=text)
+                if getattr(self, "is_break", False):
+                    self._position_break_auxiliary()
+                return
+        except tk.TclError:
+            pass
+        status = getattr(self, "status_lbl", None)
+        try:
+            if status is not None and status.winfo_exists():
+                self._set_status_feedback(text=text)
+        except tk.TclError:
+            pass
 
     def _schedule_break_refocus(self, delays: tuple[int, ...] = (250, 900, 1800)) -> None:
         if (not getattr(self, "is_break", False) or not getattr(self, "break_windows", [])

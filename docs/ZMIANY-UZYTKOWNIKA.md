@@ -1,6 +1,13 @@
 # Przerywnik - zmiany w nowym wydaniu
 
-Ten opis podsumowuje Przerywnik 1.0.11 i funkcje wcześniejszych wydań. Z bety do beta.11 włącznie przejdź raz ręcznie instalatorem z [eplecy.pl/przerywnik](https://eplecy.pl/przerywnik/). Od 1.0.0 kolejne aktualizacje możesz instalować w aplikacji.
+Ten opis podsumowuje Przerywnik 1.1.1 i funkcje wcześniejszych wydań. Wydanie ze Store aktualizuje Microsoft Store. Jeśli używasz starszego instalatora z eplecy.pl, korzystaj z jego aktualizatora.
+
+## Nowe w 1.1.1
+
+- Po ukończeniu przerwy do pracy wrócisz też Spacją.
+- Do listy chronionych aplikacji dodasz działający proces lub nazwę pliku EXE. Własny wpis możesz wyłączyć i usunąć.
+- Przy pierwszym uruchomieniu możesz wpisać własny czas pracy i przerwy w minutach.
+- Przycisk **Napisz do nas** w oknie **O aplikacji** prowadzi do kontaktu z eplecy.
 
 ## Nowe w 1.0.11
 

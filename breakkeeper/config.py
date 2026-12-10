@@ -17,6 +17,7 @@ from .logging_utils import log_error
 from .presets import (PRESETS, PRESET_LABELS, matches_preset, apply_preset,
                       effective_custom_notifications, preset_options, validate_profile_name,
                       profile_name_key, RESERVED_PROFILE_NAME_KEYS)
+from .protected_apps import custom_entry_key, normalize_exe_name
 
 
 DEFAULT_CONFIG: dict[str, Any] = {
@@ -456,12 +457,39 @@ def validate_config(config: dict[str, Any]) -> dict[str, Any]:
     disabled = behavior["protected_apps_disabled"]
     behavior["protected_apps_disabled"] = [value for value in disabled if isinstance(value, str)] if isinstance(disabled, list) else []
     custom = behavior["protected_apps_custom"]
-    behavior["protected_apps_custom"] = [
-        {key: entry[key]}
-        for entry in custom if isinstance(entry, dict)
-        for key in ("package_family", "exe_path")
-        if isinstance(entry.get(key), str) and entry[key]
-    ] if isinstance(custom, list) else []
+    normalized_custom = []
+    custom_positions = {}
+    if isinstance(custom, list):
+        for entry in custom:
+            if not isinstance(entry, dict):
+                continue
+            enabled = entry.get("enabled", True)
+            enabled = enabled if isinstance(enabled, bool) else True
+            for key in ("package_family", "exe_path", "exe_name"):
+                value = entry.get(key)
+                if not isinstance(value, str) or not value.strip():
+                    continue
+                value = value.strip()
+                if key == "exe_name":
+                    # Process-name entries deliberately contain only a basename.
+                    value = normalize_exe_name(value)
+                    if value is None:
+                        continue
+                normalized = {key: value}
+                if not enabled:
+                    normalized["enabled"] = False
+                identity = custom_entry_key(normalized)
+                if identity is None:
+                    continue
+                existing_index = custom_positions.get(identity)
+                if existing_index is None:
+                    custom_positions[identity] = len(normalized_custom)
+                    normalized_custom.append(normalized)
+                elif not enabled:
+                    # Conflicting duplicates resolve safely: one disabled copy
+                    # must not be re-enabled by a second record of the same app.
+                    normalized_custom[existing_index]["enabled"] = False
+    behavior["protected_apps_custom"] = normalized_custom
     behavior["afk_threshold_minutes"] = as_int(behavior.get("afk_threshold_minutes"), defaults["behavior"]["afk_threshold_minutes"], 1, 1440)
     behavior["flow_postpone_seconds"] = as_int(behavior.get("flow_postpone_seconds"), defaults["behavior"]["flow_postpone_seconds"], 1, 3600)
     behavior["flow_max_postpone_total_seconds"] = as_int(behavior.get("flow_max_postpone_total_seconds"), defaults["behavior"]["flow_max_postpone_total_seconds"], 5, 86400)

@@ -56,18 +56,35 @@ class AdvancedAboutTests(TestCase):
     def test_new_about_dialog_is_owned_centered_modal_and_keyboard_accessible(self):
         app = self.app()
         app._center_owned_dialog = mock.Mock()
-        dialog, project, close = mock.Mock(), mock.Mock(), mock.Mock()
+        app._open_tracked_link = mock.Mock()
+        dialog, project, contact, close = mock.Mock(), mock.Mock(), mock.Mock(), mock.Mock()
         with mock.patch("breakkeeper.ui.ctk.CTkToplevel", return_value=dialog), \
                 mock.patch("breakkeeper.ui.ctk.CTkLabel"), \
-                mock.patch("breakkeeper.ui.ctk.CTkButton", side_effect=(project, close)), \
+                mock.patch("breakkeeper.ui.ctk.CTkButton", side_effect=(project, contact, close)) as make_button, \
                 mock.patch("breakkeeper.ui.apply_window_icon"):
             app.show_about_dialog()
+        make_button.call_args_list[1].kwargs["command"]()
         dialog.transient.assert_called_once_with(app.root)
         self.assertIs(dialog._center_grab_requested, True)
         app._center_owned_dialog.assert_called_once_with(dialog)
         self.assertIn("<Escape>", [call.args[0] for call in dialog.bind.call_args_list])
-        for button in (project, close):
+        for button in (project, contact, close):
             button._canvas.configure.assert_called_once_with(takefocus=True)
             self.assertEqual({call.args[0] for call in button.bind.call_args_list}, {"<Return>", "<space>"})
         close._canvas.focus_set.assert_called_once()
+        app._open_tracked_link.assert_called_once_with("https://eplecy.pl/kontakt/", "about_contact")
         app.tabview.set.assert_not_called()
+
+    def test_link_feedback_skips_destroyed_break_label_and_uses_live_status(self):
+        app = self.app()
+        stale = mock.Mock()
+        stale.winfo_exists.return_value = False
+        app.link_feedback_lbl = stale
+        live = mock.Mock()
+        live.winfo_exists.return_value = True
+        app.status_lbl = live
+        app._set_status_feedback = mock.Mock()
+        app.is_break = False
+        BreakEnforcerApp._set_link_feedback(app, "Otworzyłem stronę projektu w przeglądarce.")
+        stale.config.assert_not_called()
+        app._set_status_feedback.assert_called_once_with(text="Otworzyłem stronę projektu w przeglądarce.")

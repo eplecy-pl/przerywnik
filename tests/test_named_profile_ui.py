@@ -93,6 +93,35 @@ class NamedProfileUITests(unittest.TestCase):
             self.assertEqual(app.config["presets"]["active"], "szkolny")
             self.assertEqual(len(app.config["presets"]["user_profiles"]), 2)
 
+    def test_unnamed_onboarding_custom_saves_settings_and_survives_reload(self):
+        rhythm = {"work_time_minutes": 17, "break_time_minutes": 1,
+                  "break_time_seconds": 60, "notifications_mode": "auto"}
+        initial = {"work_time_minutes": 17, "break_time_minutes": 1,
+                   "break_time_seconds": 60,
+                   "presets": {"active": "custom", "custom": rhythm}}
+        with status_app(initial_config=initial) as app:
+            self.assertEqual(app.profile_name_var.get(), "")
+            app.protected_apps_draft_var.set(
+                '{"protected_apps_disabled": [], "protected_apps_custom": [{"exe_name": "conhost.exe"}]}'
+            )
+            self.assertTrue(app.save_settings())
+            self.assertEqual(app.config["presets"]["active"], "custom")
+            self.assertEqual(app.config["presets"]["user_profiles"], [])
+            saved = ConfigManager(app.config_manager.user_file).load()
+        with status_app(initial_config=saved) as app:
+            self.assertEqual(app.config["presets"]["active"], "custom")
+            self.assertEqual(app.work_time_var.get(), "17")
+            self.assertEqual(app.break_time_var.get(), "1")
+            self.assertEqual(app.config["presets"]["user_profiles"], [])
+            app.work_time_var.set("18")
+            app.break_time_var.set("2")
+            self.assertTrue(app.save_settings())
+            reloaded = ConfigManager(app.config_manager.user_file).load()
+            self.assertEqual(reloaded["presets"]["active"], "custom")
+            self.assertEqual(reloaded["work_time_minutes"], 18)
+            self.assertEqual(reloaded["break_time_minutes"], 2)
+            self.assertEqual(reloaded["presets"]["user_profiles"], [])
+
     def test_status_preserves_other_settings_draft_and_name_conflict_stay(self):
         with status_app() as app:
             key = self.create(app)

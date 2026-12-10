@@ -1,6 +1,6 @@
 # Przerywnik - instrukcja użytkownika
 
-Ta instrukcja opisuje Przerywnik 1.0.11. Wersję i tryb działania sprawdzisz, klikając nazwę **Przerywnik** w nagłówku albo w **Ustawienia → Zaawansowane → O aplikacji**.
+Ta instrukcja opisuje Przerywnik 1.1.1. Wersję i tryb działania sprawdzisz, klikając nazwę **Przerywnik** w nagłówku albo w **Ustawienia → Zaawansowane → O aplikacji**. W tym samym oknie **Napisz do nas** otwiera stronę kontaktową eplecy.
 
 ## Nowe w 1.0.8
 
@@ -35,7 +35,7 @@ Po pierwszym ręcznym kliknięciu **Rozpocznij pracę** czas już płynie. Jedno
 
 W ustawieniach możesz zmienić rytm pracy i przerw, wygląd oraz pozostałe zachowanie aplikacji. Na karcie **Wygląd** wybierz stan **W trakcie** albo **Po ukończeniu**, a potem **Podgląd przerwy**. Podgląd pokazuje bieżące, jeszcze niezapisane zmiany i zamyka się najpóźniej po 10 sekundach; możesz zamknąć go wcześniej klawiszem Esc. W stanie „W trakcie” Spacja zmienia myśl. Podgląd nie zapisuje ustawień, statystyk ani zgód i nie wysyła żądań sieciowych.
 
-Domyślnie po ukończeniu przerwy ekran pozostaje otwarty, dopóki nie wybierzesz **Wracam do pracy**. Możesz też kliknąć w dowolnym miejscu ekranu albo nacisnąć i puścić Enter lub Esc. Spacja nie zatwierdza powrotu. Dopiero po powrocie rozpoczyna się pełny okres pracy. Opcjonalne automatyczne zamknięcie możesz włączyć w ustawieniach dla każdego rytmu. Zwykłe zamknięcie ekranu nie nalicza kolejnej przerwy.
+Domyślnie po ukończeniu przerwy ekran pozostaje otwarty, dopóki nie wybierzesz **Wracam do pracy**. Możesz też kliknąć w dowolnym miejscu ekranu albo nacisnąć i puścić Spację, Enter lub Esc. Podczas odliczania Spacja zmienia wyświetlaną myśl. Dopiero po powrocie rozpoczyna się pełny okres pracy. Opcjonalne automatyczne zamknięcie możesz włączyć w ustawieniach dla każdego rytmu. Zwykłe zamknięcie ekranu nie nalicza kolejnej przerwy.
 
 W **Zaawansowane → Materiały eplecy** możesz dobrowolnie otworzyć stronę odbioru **Checklisty Zdrowego Biurka**. Opcja **Mam już checklistę** wyłącza automatyczne zaproszenia; samo otwarcie strony jej nie zaznacza. Przycisk dostępu do checklisty pozostaje dostępny także po zaznaczeniu tej opcji. Ekran prawdziwej przerwy nie otwiera stron.
 
@@ -47,9 +47,11 @@ Aktualizacja zachowuje zapisane długie odroczenie, nawet jeśli dawniej Esc mia
 
 **Po blokadzie lub uśpieniu.** Domyślnie pełny odpoczynek zalicza jedną przerwę i uruchamia nowy blok. Krótsza nieobecność zachowuje pozostały czas pracy i daje co najmniej 30 sekund na powrót. W Ustawieniach możesz wyłączyć zaliczanie albo osobno wybrać stałe zachowywanie czasu lub nowy blok po każdym powrocie. Jeśli zdążyła się rozpocząć przerwa, po odblokowaniu dobiegnie końca bez ponownego otwierania ekranu przerwy. Ręczna pauza pozostaje włączona do Twojej decyzji.
 
-**Podczas spotkań.** Gdy chroniona aplikacja jest na pierwszym planie, automatyczna przerwa poczeka. Po opuszczeniu aplikacji masz co najmniej 30 sekund. Przycisk **Wybierz chronione aplikacje** pozwala odznaczyć pozycje fabryczne i dodać np. grę albo odtwarzacz. Jeśli w czasie rozmowy przełączasz okna, możesz w zasobniku wybrać **Wstrzymaj pracę** na całe spotkanie.
+**Podczas spotkań.** Gdy chroniona aplikacja jest na pierwszym planie, automatyczna przerwa poczeka. Po opuszczeniu aplikacji masz co najmniej 30 sekund. W **Wybierz chronione aplikacje** możesz dodać działający proces albo wpisać nazwę pliku EXE, na przykład gry lub odtwarzacza. Kliknij wpis prawym przyciskiem, aby go włączyć, wyłączyć lub usunąć własny wpis. Jeśli w czasie rozmowy przełączasz okna, możesz w zasobniku wybrać **Wstrzymaj pracę** na całe spotkanie.
 
 ## Rytm pracy i osiągnięcia
+
+Przy pierwszym uruchomieniu możesz wybrać ostatnią opcję **Własny rytm** i podać liczbę minut pracy i przerwy.
 
 Domyślny rytm eplecy to 30 minut pracy i 2 minuty odpoczynku. Profil **Standardowe polskie BHP (60 min / 5 min)** jest dostępny w kreatorze i później w ustawieniach. Każdy profil ustawia czasy pracy, przerwy i listę przypomnień przed przerwą. Własne wyprzedzenia wpiszesz w sekundach w **Najważniejsze → Czasy i powiadomienia**; puste pole wyłącza przypomnienia. Odroczenia pozostają niezależne od profilu. Wykrywanie bezczynności, zaliczanie naturalnych przerw, obsługa pełnego ekranu, skupienia i automatyczne kończenie ekranu przerwy działają zgodnie z Twoimi przełącznikami, również w profilu BHP. Zmiana rytmu zachowuje dotychczasowy czas pracy, pauzę i wybrane odroczenie. Zmiana czasu na inny niż wybrany profil oznacza rytm **Własny**.
 

@@ -22,7 +22,7 @@ DEFAULT_UI_STRINGS = {
     "break_ready_description": "Nowy blok pracy zacznie się po Twoim powrocie.",
     "break_ready_action": "Wracam do pracy",
     "break_ready_pending": "Wracam do pracy…",
-    "break_ready_hint": "Kliknij w dowolnym miejscu lub naciśnij Enter albo Esc.",
+    "break_ready_hint": "Kliknij w dowolnym miejscu lub naciśnij Enter, Esc albo Spację.",
     "checklist_panel_title": "Checklista Zdrowego Biurka",
     "checklist_panel_description": "6 wskazówek o ustawieniu sprzętu i ruchu w ciągu dnia. PDF na telefon. Wybierz jedną zmianę na dziś.",
     "checklist_panel_delivery": "Odbiór po zapisie i potwierdzeniu e-maila.",
