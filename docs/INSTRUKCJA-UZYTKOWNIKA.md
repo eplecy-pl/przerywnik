@@ -1,12 +1,20 @@
 # Przerywnik - instrukcja użytkownika
 
-Ta instrukcja opisuje Przerywnik 1.2.0. Wersję i tryb działania sprawdzisz, klikając nazwę **Przerywnik** w nagłówku albo w **Ustawienia → Zaawansowane → O aplikacji**. W tym samym oknie **Napisz do nas** otwiera stronę kontaktową eplecy.
+Ta instrukcja opisuje Przerywnik 1.2.1. Wersję i tryb działania sprawdzisz, klikając nazwę **Przerywnik** w nagłówku albo w **Ustawienia → Zaawansowane → O aplikacji**. W tym samym oknie **Napisz do nas** otwiera stronę kontaktową eplecy.
+
+## Sposób wyświetlania przerwy
+
+W **Ustawienia → Najważniejsze → Sposób wyświetlania przerwy** wybierzesz jedną z trzech opcji.
+
+- **Klasyczna przerwa** zasłania ekrany, a klawiatura i mysz obsługują okno przerwy. To ustawienie domyślne.
+- **Dyskretny licznik** pokazuje małe okno. Aktywna aplikacja zachowuje klawiaturę i mysz. Aby odłożyć przerwę, wybierz **Odłóż przerwę** w menu zasobnika Windows.
+- **Pełny ekran bez blokowania** zasłania obraz na monitorach, a aktywna aplikacja zachowuje fokus, klawiaturę i mysz. Aby odłożyć przerwę i odsłonić pulpit, naciśnij **Ctrl+Alt+Shift+F11**. Narzędzie korzystające ze zrzutu ekranu zobaczy ekran przerwy.
+
+Obie opcje przepuszczające wejście kończą przerwę automatycznie po odliczeniu. Jeśli Windows nie pozwoli przygotować nakładki, zegar dokończy przerwę w tle, a aplikacja pokaże stan w panelu.
 
 ## Nowe w 1.2.0
 
 Podczas pierwszego uruchomienia wybierzesz jasny albo ciemny wygląd. Wybrany wygląd stosuje się do panelu i domyślnego ekranu przerwy; własne tło pozostaje dostępne w ustawieniach wyglądu.
-
-W **Ustawienia → Najważniejsze** możesz włączyć **Dyskretny licznik przerwy bez blokowania pracy**. Małe okno przepuszcza mysz i klawiaturę, a przerwa kończy się automatycznie po odliczeniu. Aby odłożyć ją wcześniej, wybierz **Odłóż przerwę** w menu ikony aplikacji w zasobniku Windows. Jeśli system nie pozwoli wyświetlić licznika, przerwa nadal zakończy się automatycznie.
 
 Po pięciu ukończonych przerwach w statystykach może pojawić się zaproszenie do przyznania gwiazdki na GitHubie lub pobrania ściągawki. Wybierz **Ukryj**, aby zamknąć je na stałe.
 

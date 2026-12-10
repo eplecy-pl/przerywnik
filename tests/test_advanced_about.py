@@ -22,6 +22,8 @@ class AdvancedAboutTests(TestCase):
                 text = app._about_details()
                 for value in (app.brand.app_name, app.brand.app_version, description, app.brand.project_url):
                     self.assertIn(value, text)
+                self.assertIn("Strona aplikacji:", text)
+                self.assertNotIn("projekt", text.lower())
 
     def test_cancelled_colour_picker_preserves_original_hex_without_draft_mutation(self):
         app = self.app()
@@ -64,6 +66,7 @@ class AdvancedAboutTests(TestCase):
                 mock.patch("breakkeeper.ui.apply_window_icon"):
             app.show_about_dialog()
         make_button.call_args_list[1].kwargs["command"]()
+        self.assertEqual(make_button.call_args_list[0].kwargs["text"], "Otwórz stronę aplikacji")
         dialog.transient.assert_called_once_with(app.root)
         self.assertIs(dialog._center_grab_requested, True)
         app._center_owned_dialog.assert_called_once_with(dialog)
@@ -85,6 +88,6 @@ class AdvancedAboutTests(TestCase):
         app.status_lbl = live
         app._set_status_feedback = mock.Mock()
         app.is_break = False
-        BreakEnforcerApp._set_link_feedback(app, "Otworzyłem stronę projektu w przeglądarce.")
+        BreakEnforcerApp._set_link_feedback(app, "Otworzyłem stronę aplikacji w przeglądarce.")
         stale.config.assert_not_called()
-        app._set_status_feedback.assert_called_once_with(text="Otworzyłem stronę projektu w przeglądarce.")
+        app._set_status_feedback.assert_called_once_with(text="Otworzyłem stronę aplikacji w przeglądarce.")

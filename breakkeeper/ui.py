@@ -528,7 +528,7 @@ class BreakEnforcerApp:
             USER_DATA_DIR / "telemetry.json", build=self.brand.app_version,
             mode="portable" if is_portable_mode() else "installed", windows=windows_family,
             read_only=read_only_profile,
-            new_profile=self.config_manager.new_profile and self._package_update_status == "unpackaged",
+            new_profile=False,
         )
 
         self.root = ctk.CTk()
@@ -1290,7 +1290,7 @@ class BreakEnforcerApp:
 
     def _about_details(self) -> str:
         mode = "wersja przenośna (portable)" if is_portable_mode() else "instalacja Windows"
-        return f"{self.brand.app_name}\nWersja: {self.brand.app_version}\nTryb: {mode}\nStrona projektu: {self.brand.project_url}"
+        return f"{self.brand.app_name}\nWersja: {self.brand.app_version}\nTryb: {mode}\nStrona aplikacji: {self.brand.project_url}"
 
     def show_about_dialog(self) -> None:
         existing = getattr(self, "_about_dialog", None)
@@ -1310,7 +1310,7 @@ class BreakEnforcerApp:
         dialog._center_grab_requested = True
         ctk.CTkLabel(dialog, text="O aplikacji", font=("Segoe UI", 20, "bold")).pack(pady=(20, 10))
         ctk.CTkLabel(dialog, text=self._about_details(), wraplength=390, justify="left").pack(padx=24, pady=(0, 16))
-        project = ctk.CTkButton(dialog, text="Otwórz stronę projektu", command=lambda: self._open_tracked_link(
+        project = ctk.CTkButton(dialog, text="Otwórz stronę aplikacji", command=lambda: self._open_tracked_link(
             self.brand.project_url, "about_project"))
         project.pack(pady=(0, 10))
         contact = ctk.CTkButton(dialog, text="Napisz do nas", command=lambda: self._open_tracked_link(
@@ -2574,7 +2574,7 @@ class BreakEnforcerApp:
 
         ctk.CTkLabel(frame, text="O aplikacji", font=("Segoe UI", 17, "bold")).pack(anchor="w", pady=(14, 8))
         self._section_hint(frame, self._about_details())
-        ctk.CTkButton(frame, text="Otwórz stronę projektu", height=36,
+        ctk.CTkButton(frame, text="Otwórz stronę aplikacji", height=36,
                       fg_color=COLORS["secondary"],
                       command=lambda: self._open_tracked_link(self.brand.project_url, "settings_project")).pack(anchor="w", pady=(0, 8))
         yield
@@ -6500,7 +6500,7 @@ class BreakEnforcerApp:
                 if self.is_break:
                     self._set_link_feedback("Link otwarty. Ekran przerwy zostaje na miejscu.")
                 else:
-                    self._set_link_feedback("Otworzyłem stronę projektu w przeglądarce.")
+                    self._set_link_feedback("Otworzyłem stronę aplikacji w przeglądarce.")
             else:
                 self._set_link_feedback("Nie udało się otworzyć strony. Spróbuj później.")
         except Exception as exc:

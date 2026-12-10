@@ -206,7 +206,7 @@ class MaintenanceTests(unittest.TestCase):
             for forbidden in ("Params", "ExpandConstant", "GetExceptionMessage", "request", "nonce", "proof", "token"):
                 self.assertNotIn(forbidden, line)
 
-    def test_setup_apply_initializes_default_on_only_for_clean_new_profile(self) -> None:
+    def test_setup_fresh_profile_does_not_initialize_diagnostics(self) -> None:
         _directory, paths = self.paths(profile_name="fresh-setup-telemetry")
         self.assertFalse(paths.data_dir.exists())
         operation_id = "b" * 32
@@ -220,7 +220,8 @@ class MaintenanceTests(unittest.TestCase):
             autorun_manager=FakeAutorun(),
         )
         self.assertEqual(result, 0)
-        self.assertTrue(TelemetryClient(paths.data_dir / "telemetry.json").enabled)
+        self.assertFalse(TelemetryClient(paths.data_dir / "telemetry.json").enabled)
+        self.assertFalse((paths.data_dir / "telemetry.json").exists())
         marker_config = configparser.ConfigParser(interpolation=None)
         marker_config.read(marker, encoding="utf-8")
         marker_config.set("Install", "NewProfile", "0")

@@ -1900,7 +1900,7 @@ class BreakKeeperCoreTests(unittest.TestCase):
         finally:
             ui_module.webbrowser.open = original_open
 
-        self.assertIn("Otworzyłem stronę projektu", app.status_lbl.text)
+        self.assertIn("Otworzyłem stronę aplikacji", app.status_lbl.text)
 
     def test_refocus_prefers_main_break_window_over_first_overlay(self) -> None:
         from breakkeeper import ui as ui_module

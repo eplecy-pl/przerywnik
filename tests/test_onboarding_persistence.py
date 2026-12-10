@@ -41,6 +41,20 @@ class OnboardingPersistenceTests(unittest.TestCase):
         wizard._persist_pending_state = MethodType(FirstRunWizard._persist_pending_state, wizard)
         return app, wizard, manager.user_file
 
+    def test_custom_17_and_1_are_saved_with_selected_theme(self):
+        with tempfile.TemporaryDirectory(dir=TEST_TEMP_ROOT) as tmp:
+            app, wizard, path = self.fixture(Path(tmp))
+            wizard.selected_preset_var = SimpleNamespace(get=lambda: "custom")
+            wizard.custom_work_minutes_var = SimpleNamespace(get=lambda: "17")
+            wizard.custom_break_minutes_var = SimpleNamespace(get=lambda: "1")
+            wizard.theme_var = SimpleNamespace(get=lambda: "dark")
+            self.assertTrue(wizard._persist_pending_state(step=2, apply_preset=True))
+            saved = app.config_manager._read_yaml(path)
+            self.assertEqual(saved["work_time_minutes"], 17)
+            self.assertEqual(saved["break_time_seconds"], 60)
+            self.assertEqual(saved["appearance"]["app_theme"], "dark")
+            self.assertTrue(saved["appearance"]["break_follows_theme"])
+
     def test_finish_first_save_failure_preserves_state_and_retries_without_prior_effects(self):
         with tempfile.TemporaryDirectory(dir=TEST_TEMP_ROOT) as tmp:
             app, wizard, path = self.fixture(Path(tmp))

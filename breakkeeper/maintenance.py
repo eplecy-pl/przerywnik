@@ -622,29 +622,6 @@ def _verified_setup_marker(
     return values
 
 
-def _setup_marker_is_fresh_profile(paths: ProfilePaths, marker: dict[str, str] | None) -> bool:
-    try:
-        if marker is None or marker.get("newprofile") != "1" or paths.legacy_data_dir.exists():
-            return False
-        if {entry.name for entry in paths.data_dir.iterdir()} != {"app.lock", "updates"}:
-            return False
-        if {entry.name for entry in (paths.data_dir / "updates").iterdir()} != {
-            "update.lock", "setup-pending.ini"
-        }:
-            return False
-        for path in (
-            paths.data_dir / "app.lock",
-            paths.data_dir / "updates" / "update.lock",
-            paths.data_dir / "updates" / "setup-pending.ini",
-        ):
-            _assert_plain_path(path)
-            if not path.is_file():
-                return False
-    except OSError:
-        return False
-    return True
-
-
 def _reset_bytes(reset: str) -> dict[str, bytes]:
     values: dict[str, bytes] = {}
     if reset in {"config", "both"}:
@@ -799,7 +776,6 @@ def apply_maintenance(
             autostart=autostart,
             telemetry=telemetry,
         )
-        new_profile = _setup_marker_is_fresh_profile(paths, setup_marker)
         _assert_owned_profile(paths)
         if _has_regular_file(paths.data_dir / "updates", "pending.json"):
             raise MaintenanceError("Najpierw dokończ oczekującą aktualizację.")
@@ -854,9 +830,7 @@ def apply_maintenance(
                 )
                 return 15
         snapshot = manager.inspect(paths.install_dir / "Przerywnik.exe")
-        telemetry_client = _telemetry_client(paths, new_profile=new_profile)
-        if new_profile and not telemetry_client.enabled:
-            raise MaintenanceError("Nie udało się bezpiecznie zapisać domyślnego stanu nowego profilu.")
+        telemetry_client = _telemetry_client(paths)
         if reset not in {"config", "both"} and telemetry == "off" and not telemetry_client.revoke():
             raise MaintenanceError("Nie udało się wycofać zgody na analitykę.")
         if telemetry == "on" and not telemetry_client.set_enabled(True, explicit=True):
@@ -895,10 +869,10 @@ def _revoke_telemetry(paths: ProfilePaths, hook: Callable[[Path], bool] | None) 
     return client.revoke()
 
 
-def _telemetry_client(paths: ProfilePaths, *, new_profile: bool = False):
+def _telemetry_client(paths: ProfilePaths):
     from .telemetry import TelemetryClient
 
-    return TelemetryClient(paths.data_dir / TELEMETRY_STATE_NAME, new_profile=new_profile)
+    return TelemetryClient(paths.data_dir / TELEMETRY_STATE_NAME)
 
 def _apply_installer_choices(paths: ProfilePaths, manager: AutorunManager, executable: Path) -> None:
     from .config import ConfigManager

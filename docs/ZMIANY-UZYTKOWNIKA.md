@@ -1,6 +1,11 @@
 # Przerywnik - zmiany w nowym wydaniu
 
-Ten opis podsumowuje Przerywnik 1.2.0 i funkcje wcześniejszych wydań. Wydanie ze Store aktualizuje Microsoft Store. [Pliki 1.2.0 na GitHubie](https://github.com/eplecy-pl/przerywnik/releases/tag/v1.2.0)
+Ten opis podsumowuje Przerywnik 1.2.1 i funkcje wcześniejszych wydań. Wydanie ze Store aktualizuje Microsoft Store. [Wydania na GitHubie](https://github.com/eplecy-pl/przerywnik/releases)
+
+## Nowe w 1.2.1
+
+- Opcja **Pełny ekran bez blokowania** zasłania obraz na monitorach i zostawia aktywnej aplikacji fokus, mysz oraz klawiaturę.
+- Skrót **Ctrl+Alt+Shift+F11** odracza taką przerwę i odsłania pulpit.
 
 ## Nowe w 1.2.0
 

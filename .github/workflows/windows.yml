@@ -38,6 +38,9 @@ jobs:
         shell: pwsh
         run: |
           .\run_tests.bat -q test_core test_system_absence test_notification_runtime test_protected_apps test_release_inventory test_release_signatures test_release_trust test_data_directory test_msix_packaging test_package_update_policy
+      - name: Test desktop setup, privacy and settings
+        shell: pwsh
+        run: .\run_tests.bat -q test_first_run_startup test_onboarding_persistence test_advanced_about test_behavior_policy_settings test_support_prompt test_window_placement test_maintenance test_telemetry
       - name: Test native full pass-through break
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'eplecy-pl/przerywnik'
         shell: pwsh

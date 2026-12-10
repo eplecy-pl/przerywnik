@@ -35,6 +35,6 @@ Jeśli kompilator nie zostanie wykryty, wskaż go przez `--iscc-path "C:/ścież
 
 ## Prywatność
 
-Przerywnik sprawdza aktualizacje przez internet. W przygotowywanej wersji 1.2.0 podsumowania diagnostyczne zostały wygaszone. Instrukcja opisuje sposób usunięcia wcześniej wysłanych podsumowań. Dane lokalne i ustawienia pozostają na komputerze.
+Przerywnik sprawdza aktualizacje przez internet. Od wersji 1.2.0 aplikacja nie zbiera ani nie wysyła podsumowań diagnostycznych. Instrukcja opisuje sposób usunięcia wcześniej wysłanych podsumowań. Dane lokalne i ustawienia pozostają na komputerze.
 
 Zmiany i zgłoszenia błędów możesz proponować w GitHub. Do zgłoszenia dołącz wersję Windows, wersję aplikacji i kroki odtworzenia. Wrażliwe informacje przekaż prywatnym kanałem z polityki bezpieczeństwa.
