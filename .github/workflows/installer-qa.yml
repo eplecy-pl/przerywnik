@@ -61,7 +61,8 @@ jobs:
           if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'Expected Setup asset is missing.' }
           $hash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash
           if ($hash -ine $env:EXPECTED_SHA256) { throw 'Setup SHA-256 does not match.' }
-          if ((Get-Item -LiteralPath $setup).VersionInfo.ProductVersion -ne $version) { throw 'Setup version does not match the tag.' }
+          $setupVersion = (Get-Item -LiteralPath $setup).VersionInfo.ProductVersion
+          if ($setupVersion.Trim() -ne $version) { throw "Setup version '$setupVersion' does not match tag version '$version'." }
           Write-Host "Verified $asset SHA256 $hash"
 
       - name: Install, smoke test and uninstall
@@ -83,7 +84,8 @@ jobs:
             $exe = Join-Path $installDir 'Przerywnik.exe'
             if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Installed EXE is missing.' }
             if (-not (Test-Path -LiteralPath $uninstaller -PathType Leaf)) { throw 'Uninstaller is missing.' }
-            if ((Get-Item -LiteralPath $exe).VersionInfo.ProductVersion -ne $version) { throw 'Installed EXE version does not match.' }
+            $installedVersion = (Get-Item -LiteralPath $exe).VersionInfo.ProductVersion
+            if ($installedVersion.Trim() -ne $version) { throw "Installed EXE version '$installedVersion' does not match tag version '$version'." }
             $smoke = Start-Process -FilePath $exe -ArgumentList '--smoke-test' -WorkingDirectory $installDir -PassThru
             if (-not $smoke.WaitForExit(90000)) { Stop-Process -Id $smoke.Id -Force; throw 'Smoke test timed out.' }
             if ($smoke.ExitCode -ne 0) { throw "Smoke test failed: $($smoke.ExitCode)." }
