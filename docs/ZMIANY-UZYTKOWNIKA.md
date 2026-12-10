@@ -1,14 +1,13 @@
 # Przerywnik - zmiany w nowym wydaniu
 
-Ten opis podsumowuje Przerywnik 1.1.1 i funkcje wcześniejszych wydań. Wydanie ze Store aktualizuje Microsoft Store. Jeśli używasz starszego instalatora z eplecy.pl, korzystaj z jego aktualizatora.
+Ten opis podsumowuje Przerywnik 1.2.0 i funkcje wcześniejszych wydań. Wydanie ze Store aktualizuje Microsoft Store. [Pliki 1.2.0 na GitHubie](https://github.com/eplecy-pl/przerywnik/releases/tag/v1.2.0)
 
-## Przygotowywane w 1.2.0
+## Nowe w 1.2.0
 
 - Wybór jasnego lub ciemnego wyglądu podczas pierwszego uruchomienia.
 - Opcjonalny dyskretny licznik przerwy, który nie przechwytuje myszy ani klawiatury, z odroczeniem z zasobnika i automatycznym zakończeniem.
 - Po pięciu ukończonych przerwach zaproszenie w statystykach do przyznania gwiazdki lub pobrania ściągawki; można je ukryć.
-
-Wersja 1.2.0 jest w przygotowaniu; ten opis nie potwierdza jej publikacji.
+- Wygaszono zbieranie i wysyłanie diagnostyki. Możesz nadal poprosić o usunięcie wcześniej wysłanych danych.
 
 ## Nowe w 1.1.1
 

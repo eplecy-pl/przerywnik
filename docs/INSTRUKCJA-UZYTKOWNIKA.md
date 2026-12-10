@@ -91,15 +91,11 @@ Przycisk Facebook, Instagram, X lub LinkedIn otwiera serwis w domyślnej przegl�
 
 Opis pozostaje w Przerywniku. Po wklejeniu obrazu możesz wybrać **Kopiuj tekst** i wkleić opis do posta. Kopiowanie tekstu zastępuje obraz w schowku, dlatego zrób to po wklejeniu obrazu; w razie potrzeby użyj ponownie **Kopiuj obraz**. X otwiera edytor z przygotowanym opisem; przy długim opisie aplikacja zapyta przed jego otwarciem. Przyciski nie publikują postu, nie łączą kont i nie przesyłają obrazu do zewnętrznego hostingu.
 
-## Prywatność i opcjonalne informacje o używaniu
+## Prywatność i dane diagnostyczne
 
-Statystyki i ustawienia zapisują się lokalnie. Sprawdzanie aktualizacji oraz pobieranie materiałów eplecy korzystają z internetu. Lekkie dane diagnostyczne pomagają dopracować produkt. W nowej instalacji z Microsoft Store diagnostyka jest wyłączona, dopóki samodzielnie jej nie włączysz. W instalacji EXE i wersji przenośnej może być domyślnie włączona tylko na potwierdzonym nowym profilu. Aktualizacja zachowuje dotychczasowy wybór. Przełącznik i podgląd zakresu pozostają w ustawieniach. W tym wydaniu zaplecze odbierające podsumowania jest nieaktywne. Diagnostyka nie jest potrzebna do używania aplikacji ani aktualizacji.
+Statystyki i ustawienia zapisują się lokalnie. W wersji 1.2.0 aplikacja przestała zbierać i wysyłać podsumowania diagnostyczne. W **Ustawienia → Zaawansowane** możesz poprosić o usunięcie danych wysłanych przez wcześniejszą wersję. Bez połączenia żądanie poczeka na wysłanie. Lokalne statystyki przerw pozostają dostępne.
 
-Połączenie internetowe może ujawnić serwerowi zwykłe dane techniczne, takie jak adres IP i informacja, że łączy się aplikacja Przerywnik. Nie są one częścią podsumowania analitycznego opisanego niżej. Usługodawca hostingu może przetwarzać własne dane techniczne połączeń.
-
-Gdy diagnostyka jest włączona i zaplecze udostępnia odbiór, aplikacja wysyła krótkie zestawienia korzystania, na przykład liczbę uruchomień i ukończonych przerw, wybrane ustawienia z ograniczonej listy oraz określone kody błędów. Zestawienie zawiera losowy identyfikator profilu, wersję aplikacji i ogólny rodzaj systemu Windows. Aplikacja nie wysyła dokumentów, haseł, wpisywanej treści, nazw komputera lub uruchomionych programów, adresu e-mail, obrazów ani surowych plików ustawień i dzienników. Przed wyborem możesz otworzyć **Zobacz, co wysyłamy**, aby przejrzeć aktualny zakres i przykład danych.
-
-Możesz wyłączyć analitykę w każdej chwili. Wyłączenie zatrzymuje nowe zbieranie i wysyłanie oraz usuwa niewysłane podsumowania. Usunięcie danych już wysłanych jest osobną czynnością; gdy komputer jest offline, aplikacja pokaże, że żądanie oczekuje, a nie że dane usunięto. Używanie analityki nie wymaga konta i nie łączy jej z adresem e-mail ani kontem Windows. Nie importuje też wcześniejszej lokalnej historii.
+Sprawdzanie aktualizacji, pobieranie materiałów eplecy i wysłanie żądania usunięcia korzystają z internetu. Serwer połączenia może otrzymać zwykłe dane techniczne, takie jak adres IP. Usługodawca hostingu może przetwarzać te dane na potrzeby obsługi połączenia.
 
 ## Pliki i ostrzeżenia Windows
 
