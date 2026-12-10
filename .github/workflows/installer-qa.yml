@@ -96,7 +96,12 @@ jobs:
               if (-not $uninstall.WaitForExit(180000)) { Stop-Process -Id $uninstall.Id -Force; throw 'Uninstall timed out.' }
               if ($uninstall.ExitCode -ne 0) { throw "Uninstall failed: $($uninstall.ExitCode)." }
               if (Test-Path -LiteralPath (Join-Path $installDir 'Przerywnik.exe')) { throw 'Installed EXE remains after uninstall.' }
+              # Inno removes its own EXE from a child process after exiting.
+              $deadline = [DateTime]::UtcNow.AddSeconds(10)
+              while ((Test-Path -LiteralPath $uninstaller) -and [DateTime]::UtcNow -lt $deadline) {
+                Start-Sleep -Milliseconds 100
+              }
+              if (Test-Path -LiteralPath $uninstaller) { throw 'Uninstaller remains after uninstall.' }
               Write-Host 'Uninstall passed.'
             }
           }
-          if (Test-Path -LiteralPath $uninstaller) { throw 'Uninstaller remains after uninstall.' }
