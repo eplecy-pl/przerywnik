@@ -1,0 +1,100 @@
+name: Test released installer
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Stable release tag, for example v1.2.0
+        required: true
+        type: string
+      sha256:
+        description: Expected SHA-256 of the Setup EXE
+        required: true
+        type: string
+
+jobs:
+  installer:
+    permissions:
+      contents: write
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - name: Download and verify the release asset
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          EXPECTED_SHA256: ${{ inputs.sha256 }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:GITHUB_REPOSITORY -ne 'eplecy-pl/przerywnik') {
+            throw 'This test requires the eplecy-pl/przerywnik GitHub-hosted runner.'
+          }
+          if ($env:RELEASE_TAG -cnotmatch '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
+            throw 'Provide a stable SemVer tag, for example v1.2.0.'
+          }
+          if ($env:EXPECTED_SHA256 -notmatch '^[0-9a-fA-F]{64}$') { throw 'Provide a SHA-256 hash.' }
+          $version = $env:RELEASE_TAG.Substring(1)
+          $asset = "Przerywnik-Setup-$version.exe"
+          $folder = Join-Path $env:RUNNER_TEMP 'przerywnik-installer-qa'
+          $installDir = Join-Path $folder 'installed'
+          New-Item -ItemType Directory -Path $folder -ErrorAction Stop | Out-Null
+          $pages = gh api --paginate --slurp 'repos/eplecy-pl/przerywnik/releases?per_page=100' | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Release lookup failed.' }
+          $matches = @(foreach ($page in $pages) { foreach ($release in $page) {
+            if ($release.tag_name -ceq $env:RELEASE_TAG) { $release }
+          } })
+          if ($matches.Count -ne 1 -or $matches[0].prerelease) { throw 'Expected exactly one matching stable release or draft.' }
+          $releaseId = [long]$matches[0].id
+          if ($releaseId -le 0) { throw 'Invalid release ID.' }
+          $assetPages = gh api --paginate --slurp "repos/eplecy-pl/przerywnik/releases/$releaseId/assets?per_page=100" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Release asset lookup failed.' }
+          $assets = @(foreach ($page in $assetPages) { foreach ($item in $page) {
+            if ($item.name -ceq $asset -and $item.state -ceq 'uploaded') { $item }
+          } })
+          if ($assets.Count -ne 1) { throw 'Expected exactly one uploaded Setup asset.' }
+          $assetId = [long]$assets[0].id
+          if ($assetId -le 0) { throw 'Invalid asset ID.' }
+          $setup = Join-Path $folder $asset
+          & curl.exe --fail --silent --show-error --location --header "Authorization: Bearer $env:GH_TOKEN" --header 'Accept: application/octet-stream' --header 'X-GitHub-Api-Version: 2022-11-28' --output $setup "https://api.github.com/repos/eplecy-pl/przerywnik/releases/assets/$assetId"
+          if ($LASTEXITCODE -ne 0) { throw 'Release asset download failed.' }
+          if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'Expected Setup asset is missing.' }
+          $hash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash
+          if ($hash -ine $env:EXPECTED_SHA256) { throw 'Setup SHA-256 does not match.' }
+          if ((Get-Item -LiteralPath $setup).VersionInfo.ProductVersion -ne $version) { throw 'Setup version does not match the tag.' }
+          Write-Host "Verified $asset SHA256 $hash"
+
+      - name: Install, smoke test and uninstall
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = $env:RELEASE_TAG.Substring(1)
+          $folder = Join-Path $env:RUNNER_TEMP 'przerywnik-installer-qa'
+          $installDir = Join-Path $folder 'installed'
+          $setup = Join-Path $folder "Przerywnik-Setup-$version.exe"
+          $log = Join-Path $folder 'setup.log'
+          $uninstaller = Join-Path $installDir 'unins000.exe'
+          try {
+            $setupProcess = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$installDir`"", "/LOG=`"$log`"") -PassThru
+            if (-not $setupProcess.WaitForExit(180000)) { Stop-Process -Id $setupProcess.Id -Force; throw 'Setup timed out.' }
+            if ($setupProcess.ExitCode -ne 0) { throw "Setup failed: $($setupProcess.ExitCode)." }
+            $exe = Join-Path $installDir 'Przerywnik.exe'
+            if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Installed EXE is missing.' }
+            if (-not (Test-Path -LiteralPath $uninstaller -PathType Leaf)) { throw 'Uninstaller is missing.' }
+            if ((Get-Item -LiteralPath $exe).VersionInfo.ProductVersion -ne $version) { throw 'Installed EXE version does not match.' }
+            $smoke = Start-Process -FilePath $exe -ArgumentList '--smoke-test' -WorkingDirectory $installDir -PassThru
+            if (-not $smoke.WaitForExit(90000)) { Stop-Process -Id $smoke.Id -Force; throw 'Smoke test timed out.' }
+            if ($smoke.ExitCode -ne 0) { throw "Smoke test failed: $($smoke.ExitCode)." }
+            Write-Host "Installed $version; smoke test passed."
+          } finally {
+            if (Test-Path -LiteralPath $uninstaller -PathType Leaf) {
+              $uninstall = Start-Process -FilePath $uninstaller -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') -PassThru
+              if (-not $uninstall.WaitForExit(180000)) { Stop-Process -Id $uninstall.Id -Force; throw 'Uninstall timed out.' }
+              if ($uninstall.ExitCode -ne 0) { throw "Uninstall failed: $($uninstall.ExitCode)." }
+              if (Test-Path -LiteralPath (Join-Path $installDir 'Przerywnik.exe')) { throw 'Installed EXE remains after uninstall.' }
+              Write-Host 'Uninstall passed.'
+            }
+          }
+          if (Test-Path -LiteralPath $uninstaller) { throw 'Uninstaller remains after uninstall.' }
