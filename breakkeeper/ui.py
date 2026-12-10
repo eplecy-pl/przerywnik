@@ -43,6 +43,7 @@ from .logging_utils import log_error
 from .image_cache import ResizedImageCache
 from .milestones import Milestone, next_unseen_milestone, achievement_read_model, status_message
 from . import native_tray
+from .break_hotkey import HOTKEY_LABEL
 from . import window_placement as placement
 from .quote_repository import QuoteRepository
 from . import protected_apps
@@ -1955,7 +1956,12 @@ class BreakEnforcerApp:
 
         behavior_cfg = self.config.get("behavior", {})
         self.auto_close_break_var = ctk.BooleanVar(value=bool(behavior_cfg.get("auto_close_break_screen", False)))
-        self.pass_through_break_var = ctk.BooleanVar(value=bool(behavior_cfg.get("pass_through_break", False)))
+        break_mode = "Klasyczna przerwa"
+        if behavior_cfg.get("full_pass_through_break"):
+            break_mode = "Pełny ekran bez blokowania"
+        elif behavior_cfg.get("pass_through_break"):
+            break_mode = "Dyskretny licznik"
+        self.break_mode_var = ctk.StringVar(value=break_mode)
         self.afk_enabled_var = ctk.BooleanVar(value=bool(behavior_cfg.get("afk_enabled", True)))
         self.afk_credit_enabled_var = ctk.BooleanVar(value=bool(behavior_cfg.get("afk_credit_enabled", True)))
         self.afk_threshold_var = ctk.StringVar(value=str(behavior_cfg.get("afk_threshold_minutes", 10)))
@@ -2094,8 +2100,10 @@ class BreakEnforcerApp:
                      "Domyślnie wyłączone: po ukończeniu przerwy kliknij „Wracam do pracy” lub naciśnij Enter albo Esc.")
         self._behavior_preference_hint(frame, "auto_close_break_screen", self.auto_close_break_var,
             "Gdy opcja jest wyłączona, kolejny okres pracy zacznie się po kliknięciu „Wracam do pracy” (także Enter lub Esc).")
-        self._switch(frame, "Dyskretny licznik przerwy bez blokowania pracy", self.pass_through_break_var,
-                     "Małe okno nie przechwytuje myszy ani klawiatury. Przerwa kończy się automatycznie; możesz ją odroczyć z zasobnika.")
+        self._section_hint(frame, "Sposób wyświetlania przerwy")
+        mode_menu = ctk.CTkOptionMenu(frame, variable=self.break_mode_var, values=["Klasyczna przerwa", "Dyskretny licznik", "Pełny ekran bez blokowania"], width=SETTINGS_FIELD_WIDTH)
+        mode_menu.pack(anchor="w", pady=(0, 8))
+        self._add_tooltip(mode_menu, f"Pełny ekran przepuszcza wejście; {HOTKEY_LABEL} odkłada przerwę. Oba tryby bez blokowania kończą się automatycznie.")
         yield
         ctk.CTkLabel(frame, text="Odroczenia przerwy", font=("Segoe UI", 17, "bold")).pack(anchor="w", pady=(20, 8))
         self._entry(frame, "Krótkie odroczenie", self.snooze_short_var, "Pierwszy przycisk odroczenia podczas przerwy. Wspólne dla wszystkich rytmów.", unit="s")
@@ -3289,7 +3297,7 @@ class BreakEnforcerApp:
             "sound_var", "app_theme_var", "bg_color_var", "bg_image_var", "show_timer_var",
             "show_checklist_var", "checklist_received_var", "show_brand_footer_var",
             "show_space_hint_var", "panel_after_start_var", "panel_close_var", "start_timer_on_launch_var",
-            "auto_close_break_var", "pass_through_break_var", "afk_enabled_var", "afk_credit_enabled_var", "afk_threshold_var",
+            "auto_close_break_var", "break_mode_var", "afk_enabled_var", "afk_credit_enabled_var", "afk_threshold_var",
             "system_break_credit_var", "system_return_mode_var", "protected_apps_var", "protected_apps_draft_var",
             "presentation_mode_var", "flow_detection_var", "flow_limit_var", "eye_care_enabled_var",
             "educational_materials_var", "promotional_materials_var", "remote_content_var",
@@ -3551,8 +3559,10 @@ class BreakEnforcerApp:
         candidate["behavior"]["eye_care_enabled"] = bool(self.eye_care_enabled_var.get())
 
         candidate["behavior"]["auto_close_break_screen"] = bool(self.auto_close_break_var.get()) if hasattr(self, "auto_close_break_var") else False
-        if hasattr(self, "pass_through_break_var"):
-            candidate["behavior"]["pass_through_break"] = bool(self.pass_through_break_var.get())
+        if hasattr(self, "break_mode_var"):
+            mode = self.break_mode_var.get()
+            candidate["behavior"]["pass_through_break"] = mode == "Dyskretny licznik"
+            candidate["behavior"]["full_pass_through_break"] = mode == "Pełny ekran bez blokowania"
         candidate = validate_config(candidate)
         return candidate
 
@@ -4870,11 +4880,13 @@ class BreakEnforcerApp:
         self._logo_image_refs = []
         self._background_refs = []
 
-        self._pass_through_break = not test and bool(self._break_view_config.get("behavior", {}).get("pass_through_break", False))
+        behavior = self._break_view_config.get("behavior", {})
+        full_pass_through = not test and bool(behavior.get("full_pass_through_break", False))
+        self._pass_through_break = not test and (full_pass_through or bool(behavior.get("pass_through_break", False)))
         if self._pass_through_break:
             self._break_auto_close = True
-            if not self._show_pass_through_break():
-                self._set_status_feedback(text="Nie udało się pokazać licznika przerwy. Przerwa zakończy się automatycznie.")
+            if not (self._show_full_passthrough_break() if full_pass_through else self._show_pass_through_break()):
+                self._set_status_feedback(text="Nie udało się pokazać przerwy bez blokowania. Przerwa zakończy się automatycznie.")
             self.update_break_ui()
             return
 
@@ -4937,6 +4949,80 @@ class BreakEnforcerApp:
         # Unlike wm deiconify, Tk's normal state does not request focus.
         window.state("normal")
         return True
+
+    def _show_full_passthrough_break(self) -> bool:
+        from .break_hotkey import BreakHotkey
+        hotkey = BreakHotkey()
+        if not hotkey.start():
+            return False
+        windows = []
+        try:
+            monitors = get_safe_monitors(self.root)
+            signature = tuple((m.x, m.y, m.width, m.height) for m in monitors)
+            if not signature:
+                raise RuntimeError("Brak monitorów")
+            bg = self._break_bg_color()
+            timer_label = None
+            for monitor in monitors:
+                window = tk.Toplevel(self.root)
+                windows.append(window)
+                window.withdraw()
+                window.overrideredirect(True)
+                window.attributes("-topmost", True)
+                window.geometry(f"{monitor.width}x{monitor.height}+0+0")
+                window.configure(bg=bg)
+                window._breakkeeper_monitor = monitor
+                tk.Label(window, text="Przerwa", bg=bg, fg=self._break_fg("white"), font=("Segoe UI", 32, "bold")).pack(expand=True)
+                if timer_label is None:
+                    timer_label = tk.Label(window, text="", bg=bg, fg=self._break_fg("white"), font=("Consolas", 44, "bold"))
+                    timer_label.pack()
+                tk.Label(window, text=f"Aby odłożyć: {HOTKEY_LABEL}", bg=bg, fg=self._break_fg("white"), font=("Segoe UI", 16)).pack(pady=32)
+                window.update_idletasks()
+                if not placement.prepare_passthrough_window(window.winfo_id()):
+                    raise RuntimeError("Nie udało się przygotować okna")
+                bounds = placement.Rect(monitor.x, monitor.y, monitor.x + monitor.width, monitor.y + monitor.height)
+                if not placement.apply_placement(window.winfo_id(), bounds) or placement.window_rect(placement.root_window_handle(window.winfo_id())) != bounds:
+                    raise RuntimeError("Nie udało się ustawić okna na monitorze")
+            self.break_windows = windows
+            self.main_break_window = windows[0]
+            self.break_timer_lbl = timer_label
+            self.break_action_btn = None
+            self.break_snooze_buttons = ()
+            self._full_break_hotkey = hotkey
+            self._full_break_monitors = signature
+            self._full_break_poll_count = 0
+            for window in windows:
+                window.state("normal")
+            self._full_break_poll_id = self.root.after(200, self._poll_full_passthrough_break)
+            return True
+        except (tk.TclError, RuntimeError, OSError):
+            for window in windows:
+                try:
+                    window.destroy()
+                except tk.TclError:
+                    pass
+            self.break_windows = []
+            self.main_break_window = None
+            self.break_timer_lbl = None
+            self._full_break_hotkey = None
+            hotkey.stop()
+            return False
+
+    def _poll_full_passthrough_break(self) -> None:
+        self._full_break_poll_id = None
+        hotkey = getattr(self, "_full_break_hotkey", None)
+        if not hotkey or not self.is_break:
+            return
+        self._full_break_poll_count = getattr(self, "_full_break_poll_count", 0) + 1
+        changed = False
+        if self._full_break_poll_count >= 5:
+            self._full_break_poll_count = 0
+            signature = tuple((m.x, m.y, m.width, m.height) for m in get_safe_monitors(self.root))
+            changed = signature != self._full_break_monitors
+        if not hotkey.thread.is_alive() or hotkey.consume() or changed:
+            self.snooze_break()
+            return
+        self._full_break_poll_id = self.root.after(200, self._poll_full_passthrough_break)
 
     def _build_main_break_window(self, bw: tk.Toplevel, monitor) -> None:
         self.main_break_window = bw
@@ -5796,6 +5882,14 @@ class BreakEnforcerApp:
                 tooltip._hide()
 
     def _close_break_windows(self) -> None:
+        poll = getattr(self, "_full_break_poll_id", None)
+        if poll is not None:
+            self.root.after_cancel(poll)
+            self._full_break_poll_id = None
+        hotkey = getattr(self, "_full_break_hotkey", None)
+        if hotkey is not None:
+            hotkey.stop()
+            self._full_break_hotkey = None
         self._hide_break_snooze_tooltips()
         self._cancel_break_refocus()
         for attribute in ("_return_release_id", "_escape_release_id", "_space_release_id", "_break_exit_after_id"):

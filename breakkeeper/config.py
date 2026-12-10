@@ -87,6 +87,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "behavior": {
         "auto_close_break_screen": False,
         "pass_through_break": False,
+        "full_pass_through_break": False,
         "afk_enabled": True,
         "afk_credit_enabled": True,
         "system_break_credit_enabled": True,
@@ -453,7 +454,7 @@ def validate_config(config: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(clean.get("behavior"), dict):
         clean["behavior"] = deepcopy(defaults["behavior"])
     behavior = deep_merge(defaults["behavior"], clean["behavior"])
-    for bool_key in ("auto_close_break_screen", "pass_through_break", "afk_enabled", "afk_credit_enabled", "system_break_credit_enabled", "protected_apps_enabled", "presentation_mode_enabled", "flow_detection_enabled", "eye_care_enabled"):
+    for bool_key in ("auto_close_break_screen", "pass_through_break", "full_pass_through_break", "afk_enabled", "afk_credit_enabled", "system_break_credit_enabled", "protected_apps_enabled", "presentation_mode_enabled", "flow_detection_enabled", "eye_care_enabled"):
         behavior[bool_key] = as_bool(behavior.get(bool_key), defaults["behavior"][bool_key])
     if behavior["system_return_mode"] not in ("adaptive", "continue", "restart"):
         behavior["system_return_mode"] = "adaptive"

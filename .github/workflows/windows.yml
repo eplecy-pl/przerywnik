@@ -38,6 +38,12 @@ jobs:
         shell: pwsh
         run: |
           .\run_tests.bat -q test_core test_system_absence test_notification_runtime test_protected_apps test_release_inventory test_release_signatures test_release_trust test_data_directory test_msix_packaging test_package_update_policy
+      - name: Test native full pass-through break
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'eplecy-pl/przerywnik'
+        shell: pwsh
+        env:
+          PRZERYWNIK_NATIVE_DESKTOP_TEST: '1'
+        run: .\run_tests.bat -v test_full_passthrough test_passthrough_desktop
       - name: Build unsigned Windows prerelease
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         shell: pwsh
