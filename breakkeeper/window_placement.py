@@ -458,4 +458,9 @@ def prepare_passthrough_window(hwnd: int) -> bool:
         return False
     ctypes.set_last_error(0)
     actual = get_style(outer, -20)
-    return bool((actual & wanted) == wanted and not (actual & 0x40000))
+    if (actual & wanted) != wanted or (actual & 0x40000):
+        return False
+    set_layer = api.SetLayeredWindowAttributes
+    set_layer.argtypes = [wintypes.HWND, wintypes.DWORD, wintypes.BYTE, wintypes.DWORD]
+    set_layer.restype = wintypes.BOOL
+    return bool(set_layer(outer, 0, 255, 0x2))  # LWA_ALPHA

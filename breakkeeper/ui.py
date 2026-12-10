@@ -4918,9 +4918,11 @@ class BreakEnforcerApp:
         window.overrideredirect(True)
         window.attributes("-topmost", True)
         window.geometry(f"260x78+{monitor.x + max(0, monitor.width - 280)}+{monitor.y + 20}")
-        window.configure(bg="#161b18")
-        tk.Label(window, text="Przerwa", bg="#161b18", fg="white", font=("Segoe UI", 12, "bold")).pack(pady=(6, 0))
-        self.break_timer_lbl = tk.Label(window, text="", bg="#161b18", fg="white", font=("Consolas", 23, "bold"))
+        bg = self._break_bg_color()
+        fg = self._break_fg("white")
+        window.configure(bg=bg)
+        tk.Label(window, text="Przerwa", bg=bg, fg=fg, font=("Segoe UI", 12, "bold")).pack(pady=(6, 0))
+        self.break_timer_lbl = tk.Label(window, text="", bg=bg, fg=fg, font=("Consolas", 23, "bold"))
         self.break_timer_lbl.pack()
         window.update_idletasks()
         if not placement.prepare_passthrough_window(window.winfo_id()):
@@ -4932,7 +4934,8 @@ class BreakEnforcerApp:
         self.main_break_window = window
         self.break_action_btn = None
         self.break_snooze_buttons = ()
-        window.deiconify()
+        # Unlike wm deiconify, Tk's normal state does not request focus.
+        window.state("normal")
         return True
 
     def _build_main_break_window(self, bw: tk.Toplevel, monitor) -> None:

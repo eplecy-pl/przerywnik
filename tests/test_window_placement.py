@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import unittest
+from types import SimpleNamespace
 from unittest import mock
 
 from breakkeeper import window_placement as placement
@@ -106,6 +107,18 @@ class WindowPlacementTests(unittest.TestCase):
                 mock.patch.object(placement, "root_window_handle", return_value=77):
             self.assertTrue(placement.prepare_passthrough_window(11))
         api.SetWindowLongPtrW.assert_called_once_with(77, -20, 0x080800A0)
+        api.SetLayeredWindowAttributes.assert_called_once_with(77, 0, 255, 2)
+
+    @unittest.skipUnless(hasattr(placement.ctypes, "WinDLL"), "Win32 API only")
+    def test_passthrough_fails_when_opacity_cannot_be_set(self):
+        api = mock.MagicMock()
+        api.GetWindowLongPtrW.side_effect = [0x40000, 0x080800A0]
+        api.SetWindowLongPtrW.return_value = 0x40000
+        api.SetLayeredWindowAttributes.return_value = 0
+        with mock.patch.object(placement.sys, "platform", "win32"), \
+                mock.patch.object(placement.ctypes, "WinDLL", return_value=api), \
+                mock.patch.object(placement, "root_window_handle", return_value=77):
+            self.assertFalse(placement.prepare_passthrough_window(11))
 
     @unittest.skipUnless(hasattr(placement.ctypes, "WinDLL"), "Win32 API only")
     def test_passthrough_fails_if_windows_does_not_keep_styles(self):
@@ -116,6 +129,27 @@ class WindowPlacementTests(unittest.TestCase):
                 mock.patch.object(placement.ctypes, "WinDLL", return_value=api), \
                 mock.patch.object(placement, "root_window_handle", return_value=77):
             self.assertFalse(placement.prepare_passthrough_window(11))
+
+    def test_passthrough_counter_uses_break_colors_and_maps_without_deiconify(self):
+        from breakkeeper import ui
+        for background, foreground in (("#f4f6f4", "#303b34"), ("#050505", "white")):
+            with self.subTest(background=background):
+                monitor = SimpleNamespace(x=0, y=0, width=1920)
+                app = SimpleNamespace(root=object(), _break_bg_color=lambda: background,
+                                      _break_fg=lambda _color: foreground)
+                window = mock.MagicMock()
+                with mock.patch.object(ui, "get_safe_monitors", return_value=[monitor]), \
+                        mock.patch.object(ui, "is_primary_monitor", return_value=True), \
+                        mock.patch.object(ui.tk, "Toplevel", return_value=window), \
+                        mock.patch.object(ui.tk, "Label") as label, \
+                        mock.patch.object(ui.placement, "prepare_passthrough_window", return_value=True):
+                    self.assertTrue(ui.BreakEnforcerApp._show_pass_through_break(app))
+                window.configure.assert_called_once_with(bg=background)
+                self.assertEqual(label.call_count, 2)
+                for call in label.call_args_list:
+                    self.assertEqual((call.kwargs["bg"], call.kwargs["fg"]), (background, foreground))
+                window.state.assert_called_once_with("normal")
+                window.deiconify.assert_not_called()
 
 
 if __name__ == "__main__":
