@@ -1129,11 +1129,11 @@ class BreakEnforcerApp:
         if logical_width < 430:
             logo_width, link_text, title_size, padding = 40, f"v{self.brand.app_version}", 16, 6
         elif compact:
-            logo_width, link_text, title_size, padding = 48, f"v{self.brand.app_version} · projekt", 18, 8
+            logo_width, link_text, title_size, padding = 48, f"v{self.brand.app_version}", 18, 8
         elif logical_width < 620:
-            logo_width, link_text, title_size, padding = 52, f"v{self.brand.app_version} · projekt", 18, 8
+            logo_width, link_text, title_size, padding = 52, f"v{self.brand.app_version}", 18, 8
         else:
-            logo_width, link_text, title_size, padding = 90, f"v{self.brand.app_version} · strona projektu", 20, 12
+            logo_width, link_text, title_size, padding = 90, f"v{self.brand.app_version}", 20, 12
         layout = (logo_width, link_text, title_size, padding)
         if layout == getattr(self, "_header_layout_state", None):
             return
@@ -1277,7 +1277,7 @@ class BreakEnforcerApp:
         self._header_title_label.place(relx=0.5, rely=0.5, anchor="center")
         link = ctk.CTkLabel(
             header,
-            text=f"v{self.brand.app_version} · strona projektu",
+            text=f"v{self.brand.app_version}",
             font=("Segoe UI", 12, "underline"),
             text_color=COLORS["accent_text"],
             cursor="hand2",
@@ -1518,6 +1518,15 @@ class BreakEnforcerApp:
         self.stats_overview.lift()
         for frame in (self.stats_overview, self.stats_collection, self.share_actions):
             frame.bind("<Configure>", self._fit_stats_view_host, add="+")
+        yield
+        self.support_prompt = ctk.CTkFrame(self.stats_overview, border_width=1, border_color=COLORS["border"])
+        ctk.CTkLabel(self.support_prompt, text="Podoba Ci się Przerywnik?", font=("Segoe UI", 14, "bold"), anchor="w").pack(fill="x", padx=12, pady=(10, 4))
+        ctk.CTkLabel(self.support_prompt, text="Możesz dać mu gwiazdkę na GitHubie lub pobrać ściągawkę.", anchor="w", wraplength=480, justify="left").pack(fill="x", padx=12)
+        actions = ctk.CTkFrame(self.support_prompt, fg_color="transparent")
+        actions.pack(fill="x", padx=8, pady=8)
+        ctk.CTkButton(actions, text="Gwiazdka na GitHubie", command=lambda: self._respond_support_prompt("https://github.com/eplecy-pl/przerywnik")).pack(side="left", padx=4)
+        ctk.CTkButton(actions, text="Ściągawka", command=lambda: self._respond_support_prompt("https://eplecy.pl/przerywnik/#newsletter")).pack(side="left", padx=4)
+        ctk.CTkButton(actions, text="Ukryj", fg_color=COLORS["secondary"], command=self._respond_support_prompt).pack(side="left", padx=4)
         yield
         self.stats_grid = ctk.CTkFrame(self.stats_overview, fg_color="transparent")
         yield
@@ -1946,6 +1955,7 @@ class BreakEnforcerApp:
 
         behavior_cfg = self.config.get("behavior", {})
         self.auto_close_break_var = ctk.BooleanVar(value=bool(behavior_cfg.get("auto_close_break_screen", False)))
+        self.pass_through_break_var = ctk.BooleanVar(value=bool(behavior_cfg.get("pass_through_break", False)))
         self.afk_enabled_var = ctk.BooleanVar(value=bool(behavior_cfg.get("afk_enabled", True)))
         self.afk_credit_enabled_var = ctk.BooleanVar(value=bool(behavior_cfg.get("afk_credit_enabled", True)))
         self.afk_threshold_var = ctk.StringVar(value=str(behavior_cfg.get("afk_threshold_minutes", 10)))
@@ -2084,6 +2094,8 @@ class BreakEnforcerApp:
                      "Domyślnie wyłączone: po ukończeniu przerwy kliknij „Wracam do pracy” lub naciśnij Enter albo Esc.")
         self._behavior_preference_hint(frame, "auto_close_break_screen", self.auto_close_break_var,
             "Gdy opcja jest wyłączona, kolejny okres pracy zacznie się po kliknięciu „Wracam do pracy” (także Enter lub Esc).")
+        self._switch(frame, "Dyskretny licznik przerwy bez blokowania pracy", self.pass_through_break_var,
+                     "Małe okno nie przechwytuje myszy ani klawiatury. Przerwa kończy się automatycznie; możesz ją odroczyć z zasobnika.")
         yield
         ctk.CTkLabel(frame, text="Odroczenia przerwy", font=("Segoe UI", 17, "bold")).pack(anchor="w", pady=(20, 8))
         self._entry(frame, "Krótkie odroczenie", self.snooze_short_var, "Pierwszy przycisk odroczenia podczas przerwy. Wspólne dla wszystkich rytmów.", unit="s")
@@ -2802,39 +2814,13 @@ class BreakEnforcerApp:
     def _privacy_settings_steps(self, frame):
         ctk.CTkLabel(frame, text="Prywatność i rozwój aplikacji", font=("Segoe UI", 17, "bold")).pack(anchor="w", pady=(22, 8))
         yield
-        self._section_hint(frame, TELEMETRY_DESCRIPTION)
-        yield
-        # This choice is immediate and has its own durable revocation marker.
-        # It deliberately does not take part in the settings Save/Discard draft.
-        if not hasattr(self, "telemetry_enabled_var"):
-            self.telemetry_enabled_var = ctk.BooleanVar(value=self.telemetry.enabled)
-        yield
-        consent = ctk.CTkCheckBox(frame, text="Wysyłaj lekkie dane diagnostyczne", variable=self.telemetry_enabled_var,
-                                 command=self.change_telemetry_choice)
-        yield
-        consent.pack(anchor="w", pady=(8, 4))
-        yield
-        self._add_tooltip(consent, "Nowa instalacja ze Store wysyła dane dopiero, gdy włączysz tę opcję. Zmiana działa od razu. Timer działa także bez diagnostyki.")
-        yield
-        self._section_hint(frame, "Ten wybór działa od razu. Wyłączenie zatrzymuje dalszą wysyłkę. Usunięcie już wysłanych danych to osobny przycisk poniżej.")
+        self._section_hint(frame, "Diagnostyka jest nieaktywna. Możesz usunąć wcześniej wysłane dane; lokalne statystyki pozostaną.")
         yield
         self.telemetry_status_lbl = ctk.CTkLabel(frame, text="", wraplength=SETTINGS_WRAP, justify="left", anchor="w")
         yield
         self.telemetry_status_lbl.pack(fill="x", pady=(4, 8))
         yield
-        ctk.CTkButton(frame, text="Zobacz, co wysyłamy", fg_color=COLORS["secondary"], command=self.show_telemetry_preview).pack(anchor="w", pady=4)
-        yield
         ctk.CTkButton(frame, text="Usuń wysłane dane", fg_color=COLORS["secondary"], command=self.delete_telemetry_data).pack(anchor="w", pady=4)
-        yield
-        self._section_hint(frame, "Opcjonalnie: co sądzisz o rytmie przerw? Odpowiedź trafi do podsumowania tylko przy włączonej analityce.")
-        yield
-        self.feedback_choice_var = ctk.StringVar(value="Rytm jest w sam raz")
-        yield
-        ctk.CTkOptionMenu(frame, variable=self.feedback_choice_var, values=list(self._feedback_choices())).pack(anchor="w", pady=4)
-        yield
-        self.telemetry_feedback_btn = ctk.CTkButton(frame, text="Przekaż opinię", fg_color=COLORS["secondary"], command=self.send_product_feedback)
-        yield
-        self.telemetry_feedback_btn.pack(anchor="w", pady=(4, 8))
         yield
         self._refresh_telemetry_status()
         yield
@@ -2856,12 +2842,7 @@ class BreakEnforcerApp:
                 "preset": PRESETS[preset].telemetry if preset in PRESETS else "custom"}
 
     def _telemetry_event(self, event: str, **details) -> bool:
-        if not getattr(self, "_telemetry_runtime_enabled", False) or getattr(self, "is_test_break", False):
-            return False
-        try:
-            return self.telemetry.record(event, **self._telemetry_dimensions(), **details)
-        except (OSError, ValueError, RuntimeError):
-            return False
+        return False
 
     def change_telemetry_choice(self) -> bool:
         enabled = bool(self.telemetry_enabled_var.get())
@@ -2893,7 +2874,7 @@ class BreakEnforcerApp:
                     "clock_error": "Podsumowania czekają na poprawną datę systemową.",
                     "delete_required": "Przed ponownym włączeniem usuń dane poprzednich zgód."}[summary["status"]]
         elif summary["enabled"]:
-            text = "Włączone. Wysyłamy małe podsumowania po pierwszej przerwie lub zamknięciu, potem zwykle raz w tygodniu."
+            text = "Diagnostyka jest nieaktywna. Zapisany wcześniej wybór pozostaje na tym urządzeniu."
         else:
             text = "Wyłączone. Przerywnik nie wysyła podsumowań użycia."
         if summary["lost_days"]:
@@ -3308,7 +3289,7 @@ class BreakEnforcerApp:
             "sound_var", "app_theme_var", "bg_color_var", "bg_image_var", "show_timer_var",
             "show_checklist_var", "checklist_received_var", "show_brand_footer_var",
             "show_space_hint_var", "panel_after_start_var", "panel_close_var", "start_timer_on_launch_var",
-            "auto_close_break_var", "afk_enabled_var", "afk_credit_enabled_var", "afk_threshold_var",
+            "auto_close_break_var", "pass_through_break_var", "afk_enabled_var", "afk_credit_enabled_var", "afk_threshold_var",
             "system_break_credit_var", "system_return_mode_var", "protected_apps_var", "protected_apps_draft_var",
             "presentation_mode_var", "flow_detection_var", "flow_limit_var", "eye_care_enabled_var",
             "educational_materials_var", "promotional_materials_var", "remote_content_var",
@@ -3570,6 +3551,8 @@ class BreakEnforcerApp:
         candidate["behavior"]["eye_care_enabled"] = bool(self.eye_care_enabled_var.get())
 
         candidate["behavior"]["auto_close_break_screen"] = bool(self.auto_close_break_var.get()) if hasattr(self, "auto_close_break_var") else False
+        if hasattr(self, "pass_through_break_var"):
+            candidate["behavior"]["pass_through_break"] = bool(self.pass_through_break_var.get())
         candidate = validate_config(candidate)
         return candidate
 
@@ -3650,6 +3633,19 @@ class BreakEnforcerApp:
                 self.status_lbl.pack_forget()
                 self.status_feedback_host.pack_forget()
 
+    def _respond_support_prompt(self, url=None) -> None:
+        candidate = deepcopy(self.config)
+        candidate.setdefault("stats", {})["support_prompt_dismissed"] = True
+        try:
+            self.config_manager.save(candidate)
+        except OSError:
+            self._messagebox("showerror", "Nie udało się zapisać", "Sprawdź dostęp do folderu danych aplikacji i spróbuj ponownie.", parent=self.root)
+            return
+        self.config = candidate
+        self.support_prompt.pack_forget()
+        if url:
+            self._open_link_safe(url)
+
     def _refresh_stats_labels(self) -> None:
         if "stats-overview" in getattr(self, "_view_builders", {}):
             self._refresh_next_result()
@@ -3658,6 +3654,12 @@ class BreakEnforcerApp:
             self._refresh_next_result()
             return
         snapshot = self.stats.snapshot()
+        if hasattr(self, "support_prompt"):
+            visible = snapshot.get("total_breaks_completed", 0) >= 5 and not self.config.get("stats", {}).get("support_prompt_dismissed", False)
+            if visible and not self.support_prompt.winfo_manager():
+                self.support_prompt.pack(fill="x", padx=4, pady=(0, 12), before=self.stats_grid)
+            elif not visible and self.support_prompt.winfo_manager():
+                self.support_prompt.pack_forget()
         summary = dashboard_summary(snapshot, self._weekly_break_goal())
         stat_values = {
             **snapshot,
@@ -3963,8 +3965,8 @@ class BreakEnforcerApp:
             self._refresh_storage_notice()
             if getattr(self, "_telemetry_runtime_enabled", False) and not self.is_test_break:
                 try:
-                    self.telemetry.tick(timer_running=self.is_running and self.timer_engine.state != TimerState.MANUAL_PAUSED,
-                                        **self._telemetry_dimensions())
+                    if self.telemetry.deletion_pending:
+                        self.telemetry.poll()
                 except (OSError, ValueError, RuntimeError):
                     pass  # Optional measurement must never interrupt the timer.
                 self._refresh_telemetry_status()
@@ -4868,6 +4870,14 @@ class BreakEnforcerApp:
         self._logo_image_refs = []
         self._background_refs = []
 
+        self._pass_through_break = not test and bool(self._break_view_config.get("behavior", {}).get("pass_through_break", False))
+        if self._pass_through_break:
+            self._break_auto_close = True
+            if not self._show_pass_through_break():
+                self._set_status_feedback(text="Nie udało się pokazać licznika przerwy. Przerwa zakończy się automatycznie.")
+            self.update_break_ui()
+            return
+
         monitors = get_safe_monitors(self.root)
         for i, monitor in enumerate(monitors):
             bw = tk.Toplevel(self.root)
@@ -4884,7 +4894,7 @@ class BreakEnforcerApp:
             if is_main:
                 self._build_main_break_window(bw, monitor)
             else:
-                label = tk.Label(bw, text="Przerwa - odpocznij od ekranu", fg="#eeeeee", bg=self._break_bg_color(),
+                label = tk.Label(bw, text="Przerwa - odpocznij od ekranu", fg=self._break_fg("#eeeeee"), bg=self._break_bg_color(),
                                  font=("Segoe UI", 22), wraplength=max(200, monitor.width - 80))
                 label.place(relx=0.5, rely=0.5, anchor="center")
                 self._break_completion_labels.append(label)
@@ -4899,6 +4909,31 @@ class BreakEnforcerApp:
             self.main_break_window.grab_set()
             self.main_break_window.focus_force()
         self._schedule_break_refocus(delays=(80, 250, 700))
+
+    def _show_pass_through_break(self) -> bool:
+        monitors = get_safe_monitors(self.root)
+        monitor = next((item for i, item in enumerate(monitors) if is_primary_monitor(item, i, monitors)), monitors[0])
+        window = tk.Toplevel(self.root)
+        window.withdraw()
+        window.overrideredirect(True)
+        window.attributes("-topmost", True)
+        window.geometry(f"260x78+{monitor.x + max(0, monitor.width - 280)}+{monitor.y + 20}")
+        window.configure(bg="#161b18")
+        tk.Label(window, text="Przerwa", bg="#161b18", fg="white", font=("Segoe UI", 12, "bold")).pack(pady=(6, 0))
+        self.break_timer_lbl = tk.Label(window, text="", bg="#161b18", fg="white", font=("Consolas", 23, "bold"))
+        self.break_timer_lbl.pack()
+        window.update_idletasks()
+        if not placement.prepare_passthrough_window(window.winfo_id()):
+            window.destroy()
+            self.break_timer_lbl = None
+            return False
+        window._breakkeeper_monitor = monitor
+        self.break_windows = [window]
+        self.main_break_window = window
+        self.break_action_btn = None
+        self.break_snooze_buttons = ()
+        window.deiconify()
+        return True
 
     def _build_main_break_window(self, bw: tk.Toplevel, monitor) -> None:
         self.main_break_window = bw
@@ -4922,7 +4957,7 @@ class BreakEnforcerApp:
         self._break_content_container = None
 
         def label(text, pixels, color="white", weight="normal", family="Segoe UI"):
-            return tk.Label(container, text=text, bg=bg, fg=color,
+            return tk.Label(container, text=text, bg=bg, fg=self._break_fg(color),
                             font=(family, -max(12, round(pixels * scale)), weight),
                             wraplength=layout["content_width"], justify="center")
 
@@ -4935,7 +4970,7 @@ class BreakEnforcerApp:
         quote_height = round(monitor.height * .09)
         quote_zone.place(relx=.5, rely=.355, anchor="n", width=layout["content_width"], height=quote_height)
         self._break_quote_height = quote_height
-        self.quote_lbl = tk.Label(quote_zone, text="", bg=bg, fg="#d0d0d0",
+        self.quote_lbl = tk.Label(quote_zone, text="", bg=bg, fg=self._break_fg("#d0d0d0"),
                                   font=("Segoe UI", -max(17, round(28 * scale)), "italic"),
                                   wraplength=layout["content_width"] - 24, justify="center")
         self.quote_lbl.pack(fill="x", padx=12)
@@ -4954,7 +4989,7 @@ class BreakEnforcerApp:
                             height=round(monitor.height * .08))
         self.material_frame = tk.Frame(material_zone, bg=bg)
         self.material_frame.pack(fill="both", expand=True)
-        self.material_body_lbl = tk.Label(self.material_frame, text="", bg=bg, fg="#98a29c",
+        self.material_body_lbl = tk.Label(self.material_frame, text="", bg=bg, fg=self._break_fg("#98a29c"),
                                           font=("Segoe UI", -max(12, round(15 * scale))),
                                           wraplength=layout["content_width"] - 24, justify="center")
         self.material_body_lbl.pack(fill="x", padx=12)
@@ -5004,7 +5039,7 @@ class BreakEnforcerApp:
         self.break_action_btn = snooze_actions
         self.break_snooze_buttons = tuple(snooze_buttons)
         if self.is_test_break:
-            tk.Label(bw, text="Podgląd - nie zapisuje zmian", fg="#dddddd", bg=bg,
+            tk.Label(bw, text="Podgląd - nie zapisuje zmian", fg=self._break_fg("#dddddd"), bg=bg,
                      font=("Segoe UI", 14)).place(relx=0.02, rely=0.025, anchor="nw")
 
 
@@ -5025,7 +5060,7 @@ class BreakEnforcerApp:
                     * ctk.ScalingTracker.get_widget_scaling(self.root), monitor.height / 700)
         margin = max(16, round(24 * scale))
         label = tk.Label(window, text="", font=("Segoe UI", -max(12, round(14 * scale))),
-                         fg="#b8c2cc", bg=self._break_bg_color(), justify="left",
+                         fg=self._break_fg("#b8c2cc"), bg=self._break_bg_color(), justify="left",
                          wraplength=max(240, monitor.width - 2 * margin - round(190 * scale)))
         label.place(x=margin, y=monitor.height - margin, anchor="sw")
         if not hasattr(self, "_break_legal_labels"):
@@ -5040,7 +5075,7 @@ class BreakEnforcerApp:
         footer = tk.Frame(bw, bg=bg)
         self._break_brand_footer = footer
         footer.place(relx=0.985, rely=0.985, anchor="se")
-        tk.Label(footer, text=self.brand.copy("signature"), font=("Segoe UI", layout["footer_font"], "italic"), fg="#b8c2cc", bg=bg).pack(pady=(0, 4))
+        tk.Label(footer, text=self.brand.copy("signature"), font=("Segoe UI", layout["footer_font"], "italic"), fg=self._break_fg("#b8c2cc"), bg=bg).pack(pady=(0, 4))
         if logo_path.exists():
             try:
                 pil_img = Image.open(logo_path)
@@ -5053,9 +5088,9 @@ class BreakEnforcerApp:
                 logo.pack()
                 self._bind_break_refocus_tree(logo)
             except Exception:
-                tk.Label(footer, text=self.brand.brand_name, font=("Segoe UI", layout["footer_font"]), fg="#b8c2cc", bg=bg).pack()
+                tk.Label(footer, text=self.brand.brand_name, font=("Segoe UI", layout["footer_font"]), fg=self._break_fg("#b8c2cc"), bg=bg).pack()
         else:
-            tk.Label(footer, text=self.brand.brand_name, font=("Segoe UI", layout["footer_font"]), fg="#b8c2cc", bg=bg).pack()
+            tk.Label(footer, text=self.brand.brand_name, font=("Segoe UI", layout["footer_font"]), fg=self._break_fg("#b8c2cc"), bg=bg).pack()
         self._bind_break_refocus_tree(footer)
 
     def _select_brand_nudge(self, test: bool = False) -> dict | None:
@@ -5606,7 +5641,7 @@ class BreakEnforcerApp:
             gap_scale = scale * (.65 if height <= 720 or width <= 1000 else 1)
             content_width = min(width - 48, round(1400 * scale))
             def label(text, size, color="white", bold=False):
-                return tk.Label(panel, text=text, bg=bg, fg=color,
+                return tk.Label(panel, text=text, bg=bg, fg=self._break_fg(color),
                                 font=("Segoe UI", -round(size * scale), "bold" if bold else "normal"),
                                 wraplength=content_width, justify="center")
             title = label(self._text("break_ready_title"), 46, bold=True)
@@ -5798,7 +5833,17 @@ class BreakEnforcerApp:
         return (getattr(self, "_preview_config", None) or self.config) if getattr(self, "is_test_break", False) else self.config
 
     def _break_bg_color(self) -> str:
-        return safe_break_background(self._break_view_config["appearance"].get("background_color"))
+        appearance = self._break_view_config["appearance"]
+        background = safe_break_background(appearance.get("background_color"))
+        if (appearance.get("break_follows_theme", False) and appearance.get("app_theme") == "light"
+                and background == "#050505" and not appearance.get("background_image")):
+            return "#f4f6f4"
+        return background
+
+    def _break_fg(self, color: str) -> str:
+        if self._break_bg_color() != "#f4f6f4":
+            return color
+        return {"#ff5555": "#ad2020", "#44ff44": "#12672c"}.get(color.lower(), "#303b34")
 
     def _apply_break_background(self, window: tk.Toplevel, monitor) -> None:
         path = str(self._break_view_config["appearance"].get("background_image", "")).strip()
@@ -6014,7 +6059,7 @@ class BreakEnforcerApp:
         actions = {"panel": self.show_window, "start": lambda: self.start_timer(show_choice_dialog=False),
                    "break": self.force_break_now, "pause": self.pause_work,
                    "resume": self.resume_work, "reset": self.stop_timer,
-                   "return": self.return_to_work, "quit": self._confirm_tray_exit}
+                   "return": self.return_to_work, "snooze": self.snooze_break, "quit": self._confirm_tray_exit}
         action = actions.get(command)
         if action:
             action()
@@ -6032,8 +6077,8 @@ class BreakEnforcerApp:
             commands = (panel, ("Rozpocznij pracę", "start"))
         elif self.is_break:
             break_label = "Wróć do pracy" if getattr(self, "_quiet_system_break", False) else "Wróć do przerwy"
-            commands = (panel, ("Wróć do pracy", "return") if self._break_ready_to_return
-                        else (break_label, "break"), reset)
+            commands = (panel, ("Odłóż przerwę", "snooze") if getattr(self, "_pass_through_break", False)
+                        else (("Wróć do pracy", "return") if self._break_ready_to_return else (break_label, "break")), reset)
         elif self.timer_engine.state == TimerState.MANUAL_PAUSED:
             commands = (panel, ("Kontynuuj blok pracy", "resume"), reset)
         elif self.timer_engine.state in (TimerState.AFK_PAUSED, TimerState.FULLSCREEN_PAUSED):
@@ -6296,11 +6341,6 @@ class BreakEnforcerApp:
         self._closing = True
         if hasattr(self, "_view_warmup_after_id"):
             self._cancel_view_warmup()
-        if getattr(self, "_telemetry_runtime_enabled", False):
-            try:
-                self.telemetry.on_quit()
-            except (OSError, ValueError, RuntimeError):
-                pass
         self._service_wakeup.set()
         self.is_running = False
         self.timer_engine.stop()
@@ -6390,7 +6430,7 @@ class BreakEnforcerApp:
             pass
 
     def _schedule_break_refocus(self, delays: tuple[int, ...] = (250, 900, 1800)) -> None:
-        if (not getattr(self, "is_break", False) or not getattr(self, "break_windows", [])
+        if (getattr(self, "_pass_through_break", False) or not getattr(self, "is_break", False) or not getattr(self, "break_windows", [])
                 or getattr(self, "_break_exit_requested", False)):
             return
         if not hasattr(self, "_break_refocus_ids"):
@@ -6426,6 +6466,8 @@ class BreakEnforcerApp:
         return None
 
     def _refocus_break_window(self) -> None:
+        if getattr(self, "_pass_through_break", False):
+            return
         for name in ("_tray_exit_dialog", "_settings_changes_dialog"):
             dialog = getattr(self, name, None)
             if dialog is not None and dialog.winfo_exists():

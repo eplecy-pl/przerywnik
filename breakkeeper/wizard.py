@@ -68,6 +68,7 @@ class FirstRunWizard(ctk.CTkToplevel):
         autorun = self.app.config.get("autorun", {})
         content = self.app.config.get("content", {})
         gamification = self.app.config.get("gamification", {})
+        self.theme_var = ctk.StringVar(value=self.app.config.get("appearance", {}).get("app_theme", "light"))
         self.selected_preset_var = ctk.StringVar(
             value=str(onboarding.get("pending_preset", self.app.config.get("presets", {}).get("active", "domyslny")))
         )
@@ -316,6 +317,11 @@ class FirstRunWizard(ctk.CTkToplevel):
             justify="left",
         ).pack(anchor="w", pady=(0, 10), padx=28)
 
+        ctk.CTkLabel(self.container, text="Wygląd aplikacji", font=("Segoe UI", 17, "bold")).pack(anchor="w", pady=(14, 8))
+        for value, label in (("light", "Jasny"), ("dark", "Ciemny")):
+            ctk.CTkRadioButton(self.container, text=label, variable=self.theme_var, value=value,
+                               command=lambda: ctk.set_appearance_mode(self.theme_var.get())).pack(anchor="w", pady=4)
+
     def step_3_autorun(self) -> None:
         ctk.CTkLabel(self.container, text="Automatyczne uruchamianie", font=("Segoe UI", 20, "bold")).pack(pady=(0, 6))
         ctk.CTkLabel(
@@ -413,6 +419,8 @@ class FirstRunWizard(ctk.CTkToplevel):
         onboarding["pending_update_checks_enabled"] = bool(self.update_checks_var.get())
         onboarding["pending_autorun_enabled"] = bool(self.autorun_var.get())
         onboarding["pending_start_timer_on_launch"] = bool(self.start_timer_on_launch_var.get())
+        candidate.setdefault("appearance", {})["app_theme"] = self.theme_var.get()
+        candidate["appearance"]["break_follows_theme"] = True
         try:
             self.app.config_manager.save(candidate)
         except OSError:
@@ -441,6 +449,8 @@ class FirstRunWizard(ctk.CTkToplevel):
         update_checks_enabled = bool(self.update_checks_var.get())
 
         candidate = deepcopy(self.app.config)
+        candidate.setdefault("appearance", {})["app_theme"] = self.theme_var.get()
+        candidate["appearance"]["break_follows_theme"] = True
         candidate.setdefault("content", {})["tone_mode"] = tone_mode
         candidate.setdefault("gamification", {})["points_enabled"] = points_enabled
         candidate.setdefault("network", {})["update_checks_enabled"] = update_checks_enabled

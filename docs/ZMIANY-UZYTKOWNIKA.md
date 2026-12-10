@@ -2,6 +2,14 @@
 
 Ten opis podsumowuje Przerywnik 1.1.1 i funkcje wcześniejszych wydań. Wydanie ze Store aktualizuje Microsoft Store. Jeśli używasz starszego instalatora z eplecy.pl, korzystaj z jego aktualizatora.
 
+## Przygotowywane w 1.2.0
+
+- Wybór jasnego lub ciemnego wyglądu podczas pierwszego uruchomienia.
+- Opcjonalny dyskretny licznik przerwy, który nie przechwytuje myszy ani klawiatury, z odroczeniem z zasobnika i automatycznym zakończeniem.
+- Po pięciu ukończonych przerwach zaproszenie w statystykach do przyznania gwiazdki lub pobrania ściągawki; można je ukryć.
+
+Wersja 1.2.0 jest w przygotowaniu; ten opis nie potwierdza jej publikacji.
+
 ## Nowe w 1.1.1
 
 - Po ukończeniu przerwy do pracy wrócisz też Spacją.

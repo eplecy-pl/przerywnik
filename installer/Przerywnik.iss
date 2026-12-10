@@ -103,8 +103,7 @@ Filename: "{app}\Przerywnik.exe"; Description: "Uruchom Przerywnik"; Flags: nowa
 var
   DefaultDirButton: TNewButton;
   AutorunPage: TInputOptionWizardPage;
-  TelemetryPage: TInputOptionWizardPage;
-  TelemetryHasKeep: Boolean;
+  PendingTelemetryChoice: String;
   ResetPage: TInputOptionWizardPage;
   ResetProbe: Integer;
   ProbeFailed: Boolean;
@@ -395,6 +394,7 @@ begin
   FreshProfileCandidate :=
     not DirExists(ExpandConstant('{localappdata}\eplecy\Przerywnik')) and
     not DirExists(ExpandConstant('{localappdata}\eplecy\WymuszaczPrzerw'));
+  PendingTelemetryChoice := '';
   IsExistingInstall := IsInstalledVersionPresent();
   ProbeFailed := False;
   PendingUpdateRecovery := False;
@@ -449,24 +449,12 @@ begin
     AutorunPage.Values[0] := True;
   end;
 
-  TelemetryPage := CreateInputOptionPage(AutorunPage.ID,
-    'Dane diagnostyczne',
-    'Wybierz ustawienie danych diagnostycznych',
-    'Lekkie podsumowania pomagają rozwijać aplikację. Zakres danych i politykę prywatności opisaliśmy we wcześniejszym ekranie. Ustawienie zmienisz również w aplikacji.',
-    True, False);
-  TelemetryHasKeep := not FreshProfileCandidate;
-  if TelemetryHasKeep then
-    TelemetryPage.Add('Zachowaj obecne ustawienie');
-  TelemetryPage.Add('Wysyłaj lekkie dane diagnostyczne');
-  TelemetryPage.Add('Nie wysyłaj danych diagnostycznych');
-  TelemetryPage.Values[0] := True;
-
   if (ResetProbe <> 0) and not ProbeFailed then
   begin
-    ResetPage := CreateInputOptionPage(TelemetryPage.ID,
+    ResetPage := CreateInputOptionPage(AutorunPage.ID,
       'Wcześniejsze dane Przerywnika',
       'Znaleziono wcześniejsze ustawienia lub dane Przerywnika. Domyślnie je zachowamy.',
-      'Zaznacz tylko wybrane elementy. Zachowamy karty, obrazy, dzienniki i kopie odzyskania. Przywrócenie ustawień wyłącza diagnostykę, chyba że wybrano jej włączenie na poprzednim ekranie. To nie usuwa podsumowań wcześniej wysłanych do eplecy.pl; tę osobną opcję znajdziesz w Prywatności aplikacji.',
+      'Zaznacz tylko wybrane elementy. Zachowamy karty, obrazy, dzienniki i kopie odzyskania. Przywrócenie ustawień wyłącza diagnostykę. To nie usuwa podsumowań wcześniej wysłanych do eplecy.pl; tę osobną opcję znajdziesz w Prywatności aplikacji.',
       False, False);
     if (ResetProbe = 1) or (ResetProbe = 3) then
     begin
@@ -532,16 +520,9 @@ end;
 
 function TelemetryChoice(): String;
 begin
-  if WizardSilent then
-    Result := 'keep'
-  else if TelemetryHasKeep then
-  begin
-    if TelemetryPage.Values[0] then Result := 'keep'
-    else if TelemetryPage.Values[1] then Result := 'on'
-    else Result := 'off';
-  end
-  else if TelemetryPage.Values[0] then Result := 'on'
-  else Result := 'off';
+  if PendingTelemetryChoice <> '' then Result := PendingTelemetryChoice
+  else if FreshProfileCandidate then Result := 'off'
+  else Result := 'keep';
 end;
 
 function FriendlyChoice(Value: String): String;
@@ -562,7 +543,7 @@ end;
 
 function BeginInstallMarker(): Boolean;
 var
-  Pending, Temporary, ExistingTarget: String;
+  Pending, Temporary, ExistingTarget, ExistingTelemetry: String;
 begin
   Result := False;
   Pending := InstallMarkerPath();
@@ -572,7 +553,12 @@ begin
     if (ExistingTarget = '') or
       (CompareText(ExpandFileName(ExistingTarget), ExpandFileName(ExpandConstant('{app}'))) <> 0) then exit;
     if GetIniString('Install', 'Version', '', Pending) = '{#MyAppVersion}' then
+    begin
       FreshProfileCandidate := GetIniString('Install', 'NewProfile', '0', Pending) = '1';
+      ExistingTelemetry := GetIniString('Install', 'Telemetry', '', Pending);
+      if (ExistingTelemetry = 'on') or (ExistingTelemetry = 'off') or (ExistingTelemetry = 'keep') then
+        PendingTelemetryChoice := ExistingTelemetry;
+    end;
     if (GetIniString('Install', 'Version', '', Pending) = '{#MyAppVersion}') and
        (GetIniString('Install', 'Reset', '', Pending) = ResetChoice()) and
        (GetIniString('Install', 'Autostart', '', Pending) = AutorunChoice()) and
@@ -636,8 +622,7 @@ begin
     if MsgBox('Ustawienia instalacji:' + #13#10 + #13#10 +
       'Folder aplikacji: ' + ExpandConstant('{app}') + #13#10 +
       'Ustawienia i historia: ' + FriendlyChoice(ResetChoice()) + #13#10 +
-      'Autostart: ' + FriendlyChoice(AutorunChoice()) + #13#10 +
-      'Dane diagnostyczne: ' + FriendlyChoice(TelemetryChoice()) + #13#10 + #13#10 +
+      'Autostart: ' + FriendlyChoice(AutorunChoice()) + #13#10 + #13#10 +
       'Reset nie usuwa zapisanych kart, obrazów ani dzienników. Przed zmianą utworzymy kopię odzyskania.',
       mbConfirmation, MB_OKCANCEL) <> IDOK then
       Result := 'Instalacja została anulowana.';

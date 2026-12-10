@@ -424,3 +424,38 @@ def prepare_notification_window(hwnd: int) -> bool:
     ctypes.set_last_error(0)
     previous = set_style(outer, -20, (style | 0x08000000 | 0x80) & ~0x40000)
     return bool(previous or not ctypes.get_last_error())
+
+
+def prepare_passthrough_window(hwnd: int) -> bool:
+    """Make a withdrawn break window non-activating and mouse transparent.
+
+    Call before mapping, for every native top-level. The caller must avoid Tk
+    grabs and explicit focus changes and provide another way to end the break.
+    """
+    if not sys.platform.startswith("win") or not hwnd:
+        return False
+    from ctypes import wintypes
+    api = ctypes.WinDLL("user32", use_last_error=True)
+    get_style = api.GetWindowLongPtrW if ctypes.sizeof(ctypes.c_void_p) == 8 else api.GetWindowLongW
+    set_style = api.SetWindowLongPtrW if ctypes.sizeof(ctypes.c_void_p) == 8 else api.SetWindowLongW
+    get_style.argtypes = [wintypes.HWND, ctypes.c_int]
+    get_style.restype = ctypes.c_ssize_t
+    set_style.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_ssize_t]
+    set_style.restype = ctypes.c_ssize_t
+    outer = root_window_handle(hwnd)
+    if not outer:
+        return False
+    ctypes.set_last_error(0)
+    style = get_style(outer, -20)
+    if not style and ctypes.get_last_error():
+        return False
+    # LAYERED + TRANSPARENT lets mouse input reach windows underneath; the
+    # NOACTIVATE style prevents activation on show and TOOLWINDOW hides Alt+Tab.
+    wanted = (style | 0x80000 | 0x20 | 0x08000000 | 0x80) & ~0x40000
+    ctypes.set_last_error(0)
+    previous = set_style(outer, -20, wanted)
+    if not previous and ctypes.get_last_error():
+        return False
+    ctypes.set_last_error(0)
+    actual = get_style(outer, -20)
+    return bool((actual & wanted) == wanted and not (actual & 0x40000))

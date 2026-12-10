@@ -40,9 +40,11 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "update_check_hours": 24,
     "stats": {
         "weekly_break_goal": 20,
+        "support_prompt_dismissed": False,
     },
     "appearance": {
         "app_theme": "light",
+        "break_follows_theme": False,
         "background_color": "#050505",
         "background_image": "",
         "show_timer": True,
@@ -84,6 +86,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     },
     "behavior": {
         "auto_close_break_screen": False,
+        "pass_through_break": False,
         "afk_enabled": True,
         "afk_credit_enabled": True,
         "system_break_credit_enabled": True,
@@ -309,7 +312,7 @@ def validate_config(config: dict[str, Any]) -> dict[str, Any]:
     appearance = deep_merge(defaults["appearance"], clean["appearance"])
     theme = str(appearance.get("app_theme", defaults["appearance"]["app_theme"])).strip().lower()
     appearance["app_theme"] = theme if theme in {"light", "dark", "system"} else defaults["appearance"]["app_theme"]
-    for bool_key in ("show_timer", "show_checklist", "checklist_received", "show_brand_footer", "show_space_hint"):
+    for bool_key in ("break_follows_theme", "show_timer", "show_checklist", "checklist_received", "show_brand_footer", "show_space_hint"):
         appearance[bool_key] = as_bool(appearance.get(bool_key), defaults["appearance"][bool_key])
     appearance["background_color"] = safe_break_background(appearance.get("background_color"))
     if not isinstance(appearance.get("background_image"), str):
@@ -450,7 +453,7 @@ def validate_config(config: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(clean.get("behavior"), dict):
         clean["behavior"] = deepcopy(defaults["behavior"])
     behavior = deep_merge(defaults["behavior"], clean["behavior"])
-    for bool_key in ("auto_close_break_screen", "afk_enabled", "afk_credit_enabled", "system_break_credit_enabled", "protected_apps_enabled", "presentation_mode_enabled", "flow_detection_enabled", "eye_care_enabled"):
+    for bool_key in ("auto_close_break_screen", "pass_through_break", "afk_enabled", "afk_credit_enabled", "system_break_credit_enabled", "protected_apps_enabled", "presentation_mode_enabled", "flow_detection_enabled", "eye_care_enabled"):
         behavior[bool_key] = as_bool(behavior.get(bool_key), defaults["behavior"][bool_key])
     if behavior["system_return_mode"] not in ("adaptive", "continue", "restart"):
         behavior["system_return_mode"] = "adaptive"

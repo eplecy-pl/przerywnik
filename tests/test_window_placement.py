@@ -96,6 +96,27 @@ class WindowPlacementTests(unittest.TestCase):
         self.assertEqual(args[6], 0x0014)
         user32.GetAncestor.assert_called_once()
 
+    @unittest.skipUnless(hasattr(placement.ctypes, "WinDLL"), "Win32 API only")
+    def test_passthrough_style_is_set_and_verified_on_outer_window(self):
+        api = mock.MagicMock()
+        api.GetWindowLongPtrW.side_effect = [0x40000, 0x080800A0]
+        api.SetWindowLongPtrW.return_value = 0x40000
+        with mock.patch.object(placement.sys, "platform", "win32"), \
+                mock.patch.object(placement.ctypes, "WinDLL", return_value=api), \
+                mock.patch.object(placement, "root_window_handle", return_value=77):
+            self.assertTrue(placement.prepare_passthrough_window(11))
+        api.SetWindowLongPtrW.assert_called_once_with(77, -20, 0x080800A0)
+
+    @unittest.skipUnless(hasattr(placement.ctypes, "WinDLL"), "Win32 API only")
+    def test_passthrough_fails_if_windows_does_not_keep_styles(self):
+        api = mock.MagicMock()
+        api.GetWindowLongPtrW.side_effect = [0, 0]
+        api.SetWindowLongPtrW.return_value = 1
+        with mock.patch.object(placement.sys, "platform", "win32"), \
+                mock.patch.object(placement.ctypes, "WinDLL", return_value=api), \
+                mock.patch.object(placement, "root_window_handle", return_value=77):
+            self.assertFalse(placement.prepare_passthrough_window(11))
+
 
 if __name__ == "__main__":
     unittest.main()

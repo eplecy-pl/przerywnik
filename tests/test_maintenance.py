@@ -160,6 +160,13 @@ class MaintenanceTests(unittest.TestCase):
     def test_setup_has_no_analytics_choice_and_retries_only_classified_busy_states(self) -> None:
         source = (APP_DIR / "installer" / "Przerywnik.iss").read_text(encoding="utf-8")
         self.assertNotIn("TelemetryPage", source)
+        self.assertNotIn("Wysyłaj lekkie dane diagnostyczne", source)
+        choice = source.split("function TelemetryChoice(): String;", 1)[1].split("function FriendlyChoice", 1)[0]
+        self.assertIn("if PendingTelemetryChoice <> '' then Result := PendingTelemetryChoice", choice)
+        self.assertIn("else if FreshProfileCandidate then Result := 'off'", choice)
+        self.assertIn("else Result := 'keep'", choice)
+        self.assertIn("PendingTelemetryChoice := ExistingTelemetry", source)
+        self.assertIn("--maintenance apply --reset none --autostart off --telemetry keep", source)
         self.assertIn("Result := 'keep';", source)
         self.assertIn("if ResultCode = 4 then", source)
         self.assertIn("else if ResultCode = 5 then", source)

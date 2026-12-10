@@ -1302,6 +1302,7 @@ class BreakKeeperCoreTests(unittest.TestCase):
             tone_mode_var=Value("serious"),
             points_enabled_var=Value(False),
             update_checks_var=Value(False),
+            theme_var=Value("dark"),
             destroy=lambda: None,
         )
 
@@ -1314,6 +1315,8 @@ class BreakKeeperCoreTests(unittest.TestCase):
         self.assertFalse(app.config["gamification"]["points_enabled"])
         self.assertFalse(app.config["network"]["update_checks_enabled"])
         self.assertTrue(app.config["behavior"]["eye_care_enabled"])
+        self.assertEqual(app.config["appearance"]["app_theme"], "dark")
+        self.assertEqual(saved[0]["appearance"]["app_theme"], "dark")
         self.assertEqual(len(saved), 1)
         self.assertEqual(starts, [False])
         self.assertEqual(background_starts, [True])
