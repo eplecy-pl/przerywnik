@@ -11,7 +11,7 @@ from breakkeeper.config import validate_config
 from breakkeeper.presets import apply_preset
 from breakkeeper.stats_store import DEFAULT_STATS
 from breakkeeper.ui import BreakEnforcerApp
-from breakkeeper.ui_palette import navigation_focus_allowed
+from breakkeeper.ui_palette import SettingsText, navigation_focus_allowed
 from breakkeeper import window_placement as placement
 
 CASES = (((1366, 768), 1), ((1366, 768), 1.25), ((1366, 768), 1.5),
@@ -186,7 +186,7 @@ class SettingsViewportTests(TestCase):
                                         self.assertEqual(visible_rectangle(field), rectangle(field))
                                         self.assertLessEqual(field.winfo_width(), row.winfo_width())
                                         for caption in row.winfo_children():
-                                            if isinstance(caption, ctk.CTkLabel):
+                                            if isinstance(caption, (ctk.CTkLabel, SettingsText)):
                                                 self.assertLessEqual(caption._label.winfo_reqwidth(), caption._label.winfo_width() + 1)
                                 canvas.yview_moveto(1)
                                 settle(app.root)
@@ -213,6 +213,12 @@ class SettingsViewportTests(TestCase):
 
     def test_resize_and_scale_roundtrip_preserves_canvas_and_compact_padding(self):
         with settings_app((1366, 768), 1, "Light") as (app, config, manager, forbidden):
+            help_text = app.settings_profile_policy_lbl
+            for theme, background in (("Dark", "#222a33"), ("Light", "#ffffff")):
+                ctk.set_appearance_mode(theme)
+                settle(app.root)
+                self.assertEqual(help_text.tk.call(help_text._w, "cget", "-bg"), background)
+                self.assertEqual(help_text._label.cget("bg"), background)
             app.sound_var.set(not app.sound_var.get())
             draft = app.sound_var.get()
             for scale, window_scale, size, compact in ((1, 1, "740x620", False), (2, 2, None, True), (2, 1, "740x620", True), (1, 2, None, False), (1, 1, "740x620", False)):

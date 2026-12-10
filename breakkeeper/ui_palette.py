@@ -1,5 +1,8 @@
 """Semantic colors for readable controls and text in both appearance modes."""
+import tkinter as tk
+
 import customtkinter as ctk
+from customtkinter.windows.widgets.core_widget_classes import CTkBaseClass
 COLORS = {
     "background": ("#f5f7f8", "#171c23"),
     "surface": ("#ffffff", "#222a33"),
@@ -21,6 +24,75 @@ COLORS = {
 
 def display_text(value):
     return str(value).replace("\u2013", "-").replace("\u2014", "-")
+
+class SettingsRow(CTkBaseClass):
+    """Keep the geometry and shared surface color of a form row without a canvas."""
+
+    def cget(self, key):
+        if key == "fg_color":
+            return self._bg_color
+        return super().cget(key)
+
+    def _draw(self, no_color_updates=False):
+        if not no_color_updates:
+            tk.Frame.configure(self, bg=self._apply_appearance_mode(self._bg_color))
+
+
+class SettingsText(CTkBaseClass):
+    """A plain text label at CTk's logical size, without its background canvas."""
+
+    def __init__(self, master, *, text, width=0, font=None, text_color=COLORS["text"],
+                 wraplength=0, anchor="center", justify="center"):
+        super().__init__(master, width=width, height=28)
+        self._text_font = font if font is not None else ctk.CTkFont()
+        self._text_color = text_color
+        self._wraplength = wraplength
+        self._label = tk.Label(
+            self, text=text, padx=0, pady=0, borderwidth=0, highlightthickness=0,
+            justify=justify, anchor=anchor,
+        )
+        self._label.grid(sticky=anchor if anchor != "center" else "")
+        self._fit_text()
+        self._draw()
+
+    def _fit_text(self):
+        self.grid_columnconfigure(0, weight=1, minsize=round(self._apply_widget_scaling(self._desired_width)))
+        self.grid_rowconfigure(0, weight=1, minsize=round(self._apply_widget_scaling(self._desired_height)))
+        self._label.configure(font=self._apply_font_scaling(self._text_font),
+                              wraplength=self._apply_widget_scaling(self._wraplength))
+
+    def _draw(self, no_color_updates=False):
+        if not no_color_updates:
+            background = self._apply_appearance_mode(self._bg_color)
+            tk.Frame.configure(self, bg=background)
+            self._label.configure(bg=background,
+                                  fg=self._apply_appearance_mode(self._text_color))
+
+    def _set_scaling(self, *args):
+        super()._set_scaling(*args)
+        self._fit_text()
+
+    def configure(self, *, text=None, wraplength=None, **kwargs):
+        if text is not None:
+            self._label.configure(text=text)
+        if wraplength is not None:
+            self._wraplength = wraplength
+            self._label.configure(wraplength=self._apply_widget_scaling(wraplength))
+        if kwargs:
+            super().configure(**kwargs)
+
+    def cget(self, key):
+        if key == "text":
+            return self._label.cget(key)
+        if key == "wraplength":
+            return self._wraplength
+        return super().cget(key)
+
+    def bind(self, sequence=None, command=None, add=None):
+        if sequence in ("<Enter>", "<Leave>", "<ButtonPress>"):
+            self._label.bind(sequence, command, add)
+        return tk.Misc.bind(self, sequence, command, add)
+
 
 def install_theme():
     ctk.set_default_color_theme("blue")

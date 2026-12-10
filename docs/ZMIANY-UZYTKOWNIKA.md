@@ -4,14 +4,16 @@ Ten opis podsumowuje Przerywnik 1.2.1 i funkcje wcześniejszych wydań. Wydanie 
 
 ## Nowe w 1.2.1
 
+- Przerywnik przygotowuje karty przed pokazaniem panelu, więc po starcie szybciej przełączysz widoki.
 - Opcja **Pełny ekran bez blokowania** zasłania obraz na monitorach i zostawia aktywnej aplikacji fokus, mysz oraz klawiaturę.
 - Skrót **Ctrl+Alt+Shift+F11** odracza taką przerwę i odsłania pulpit.
+- Po pięciu ukończonych przerwach w statystykach może pojawić się zaproszenie do przyznania gwiazdki. Po dziesięciu aplikacja może osobno zaproponować ściągawkę i newsletter w Statusie po powrocie do pracy.
 
 ## Nowe w 1.2.0
 
 - Wybór jasnego lub ciemnego wyglądu podczas pierwszego uruchomienia.
 - Opcjonalny dyskretny licznik przerwy, który nie przechwytuje myszy ani klawiatury, z odroczeniem z zasobnika i automatycznym zakończeniem.
-- Po pięciu ukończonych przerwach zaproszenie w statystykach do przyznania gwiazdki lub pobrania ściągawki; można je ukryć.
+- W statystykach pojawiło się pierwsze zaproszenie do wsparcia aplikacji.
 - Wygaszono zbieranie i wysyłanie diagnostyki. Możesz nadal poprosić o usunięcie wcześniej wysłanych danych.
 
 ## Nowe w 1.1.1

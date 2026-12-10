@@ -2,6 +2,7 @@
 from contextlib import ExitStack
 from pathlib import Path
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -106,6 +107,47 @@ class FirstRunStartupTests(unittest.TestCase):
         app = self.launch()
         self.assertTrue(app._main_gui_ready)
         self.assertIsNone(app.first_run_wizard)
+        self.assertEqual(app._prepared_views, set(app._VIEW_ORDER))
+        self.assertEqual(app.tabview.get(), "Status")
+        for name in ("Statystyki", "Ustawienia"):
+            self.assertTrue(app.tabview.tab(name).winfo_ismapped())
+            self.assertTrue(app.tabview.tab(name)._breakkeeper_prepaint_hidden)
+        self.assertEqual(float(app.root.attributes("-alpha")), 1)
+        self.assertEqual(app._share_ready_snapshot, app._share_snapshot())
+        self.assertTrue(app._share_png_bytes)
+
+    def test_autostart_prepares_tabs_on_first_show_only(self):
+        manager = ConfigManager(self.profile / "config.yaml")
+        manager.save(validate_config({"onboarding": {"completed": True},
+                                      "autorun": {"start_timer_on_launch": False}}))
+        with mock.patch.object(ui.sys, "argv", ["przerywnik", "--autostart"]):
+            app = self.launch()
+        app.root.update()
+        self.assertEqual(app.root.state(), "withdrawn")
+        self.assertFalse(app._prepared_views)
+        app.show_window()
+        self.assertEqual(app._prepared_views, set(app._VIEW_ORDER))
+        self.assertEqual(app.tabview.get(), "Status")
+        self.assertFalse(app.config["stats"]["star_prompt_seen"])
+        self.assertFalse(app.config["stats"]["checklist_prompt_seen"])
+        app.root.withdraw()
+        with mock.patch.object(app, "_prepare_initial_panel", side_effect=AssertionError("prepared twice")):
+            app.show_window()
+
+    def test_autostart_prepares_break_assets_without_opening_the_panel(self):
+        manager = ConfigManager(self.profile / "config.yaml")
+        manager.save(validate_config({"onboarding": {"completed": True},
+                                      "autorun": {"start_timer_on_launch": True}}))
+        with mock.patch.object(ui.sys, "argv", ["przerywnik", "--autostart"]):
+            app = self.launch()
+        deadline = time.monotonic() + 2
+        while not getattr(app, "_break_footer_logo_cache", None) and time.monotonic() < deadline:
+            app.root.update()
+            time.sleep(.005)
+        self.assertTrue(app.is_running)
+        self.assertEqual(app.root.state(), "withdrawn")
+        self.assertFalse(app._prepared_views)
+        self.assertIsNotNone(getattr(app, "_break_footer_logo_cache", None))
 
     def test_update_health_read_only_still_builds_panel_without_mutating_profile(self):
         config = validate_config({})

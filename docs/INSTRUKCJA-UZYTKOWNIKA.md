@@ -16,9 +16,13 @@ Obie opcje przepuszczające wejście kończą przerwę automatycznie po odliczen
 
 Podczas pierwszego uruchomienia wybierzesz jasny albo ciemny wygląd. Wybrany wygląd stosuje się do panelu i domyślnego ekranu przerwy; własne tło pozostaje dostępne w ustawieniach wyglądu.
 
-Po pięciu ukończonych przerwach w statystykach może pojawić się zaproszenie do przyznania gwiazdki na GitHubie lub pobrania ściągawki. Wybierz **Ukryj**, aby zamknąć je na stałe.
-
 Klasyczna przerwa na przykładowych zrzutach z wersji 1.0.8. [Odliczanie](assets/przerywnik-ekran-przerwy-odliczanie-00-56.png) · [Koniec przerwy](assets/przerywnik-ekran-przerwy-zakonczona.png)
+
+## Zaproszenia w panelu
+
+Po pięciu ukończonych przerwach na **Statystyki → Przegląd** może pojawić się zaproszenie do przyznania gwiazdki na GitHubie. Po dziesięciu ukończonych przerwach, gdy wrócisz do pracy i masz otwarty **Status**, może pojawić się osobne zaproszenie do odbioru ściągawki i zapisu na newsletter.
+
+Każde zaproszenie pojawia się raz, bez otwierania osobnego okna. Możesz je ukryć niezależnie. Strona otwiera się dopiero po kliknięciu przycisku w zaproszeniu.
 
 ## Nowe w 1.0.8
 

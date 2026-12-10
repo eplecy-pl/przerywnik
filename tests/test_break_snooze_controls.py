@@ -70,6 +70,23 @@ def measure_controls(app, monitor):
 
 
 class BreakSnoozeControlTests(TestCase):
+    def test_passive_break_does_not_consume_unshown_quote_or_brand_nudge(self):
+        for key in ("pass_through_break", "full_pass_through_break"):
+            with self.subTest(mode=key), status_app() as app:
+                app.config["behavior"][key] = True
+                app.start_timer(show_choice_dialog=False)
+                with mock.patch.object(app, "_select_primary_quote") as quote, \
+                        mock.patch.object(app, "_select_brand_nudge") as brand, \
+                        mock.patch.object(app, "_show_pass_through_break", return_value=True), \
+                        mock.patch.object(app, "_show_full_passthrough_break", return_value=True), \
+                        mock.patch.object(app, "_play_sound"):
+                    app.trigger_break()
+                quote.assert_not_called()
+                brand.assert_not_called()
+                self.assertIsNone(app.current_quote)
+                self.assertIsNone(app.current_brand_nudge)
+                app._close_break_windows()
+
     def test_custom_global_buttons_use_draft_preview_and_saved_runtime_values(self):
         for index, seconds in enumerate((45, 600)):
             with self.subTest(seconds=seconds), status_app() as app, break_session(app):

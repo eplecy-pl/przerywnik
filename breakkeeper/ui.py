@@ -14,6 +14,7 @@ import uuid
 import webbrowser
 from pathlib import Path
 from types import SimpleNamespace
+from contextlib import nullcontext
 from copy import deepcopy
 from dataclasses import replace
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
@@ -63,11 +64,21 @@ from .presets import (PRESETS, PRESET_LABELS, BHP_POLICY, BHP_SOURCE, EYE_CARE_D
                       apply_preset, effective_behavior, update_custom_times,
                       preset_options, save_user_profile, delete_user_profile, DuplicateProfileName, format_duration)
 
-from .ui_palette import COLORS, install_theme, display_text, enable_keyboard_navigation, navigation_focus_allowed, defer_owned_scrollbar_flush
+from .ui_palette import COLORS, SettingsRow, SettingsText, install_theme, display_text, enable_keyboard_navigation, navigation_focus_allowed, defer_owned_scrollbar_flush
+from .stats_cards import StatsCards
 
 
 def _private_rhythm_profile(config, key):
     return next((profile for profile in config.get("presets", {}).get("user_profiles", []) if profile["id"] == key), None)
+
+
+def _panel_is_foreground(root) -> bool:
+    if sys.platform != "win32":
+        return bool(root.focus_displayof())
+    import ctypes
+    user = ctypes.windll.user32
+    user.GetForegroundWindow.restype = ctypes.c_void_p
+    return bool(user.GetForegroundWindow() == placement.root_window_handle(root.winfo_id()))
 
 
 _IDLE_NOT_SAMPLED = object()
@@ -654,6 +665,8 @@ class BreakEnforcerApp:
         generation = self._view_warmup_generation
         self._view_warmup_after_id = self.root.after_idle(self._schedule_after_first_paint, generation)
         self.root.bind("<Map>", self._resume_view_warmup_on_map, add="+")
+        self.root.bind("<Unmap>", self._support_panel_unmapped, add="+")
+        self.root.bind("<FocusIn>", self._support_panel_focused, add="+")
         pending_milestone = next_unseen_milestone(self.stats.snapshot())
         if pending_milestone and not self._read_only_profile:
             self._queue_milestone(pending_milestone)
@@ -665,12 +678,17 @@ class BreakEnforcerApp:
         if self.started_from_autostart and not self._read_only_profile and not self._first_run_pending:
             self.root.withdraw()
             if self.config.get("autorun", {}).get("start_timer_on_launch", True):
-                self.root.after(100, lambda: self.start_timer(show_choice_dialog=False))
+                self.root.after(100, self._start_autorun_timer)
         if self._tray_enabled:
             self._setup_tray()
         self.start_background_services_if_allowed()
         if self._runtime_callbacks_enabled:
             self._schedule_tick()
+
+    def _start_autorun_timer(self) -> None:
+        self.start_timer(show_choice_dialog=False)
+        if self.is_running:
+            self._prepare_break_assets()
 
     def _show_main_after_onboarding(self) -> None:
         self._ensure_main_gui()
@@ -732,6 +750,9 @@ class BreakEnforcerApp:
             self.tabview.tab(selected).lift()
         self.root.configure(cursor="")
         self._last_ready_main_tab = selected
+        if selected != previous:
+            self._hide_support_prompt()
+        self._schedule_support_prompt()
         if selected == "Statystyki":
             self._refresh_stats_labels()
             if self.stats_view_var.get() == "Udostępnij":
@@ -787,6 +808,8 @@ class BreakEnforcerApp:
             self._on_tab_selected(already_stacked=True)
         else:
             self._on_settings_tab_selected(already_stacked=True)
+        # Let the selected view paint before resuming unseen views.
+        self._defer_background_view_warmup()
 
     def _ensure_stats_tab(self) -> None:
         if not self._stats_tab_ready:
@@ -869,6 +892,8 @@ class BreakEnforcerApp:
         self._schedule_view_warmup(self._VIEW_FIRST_PAINT_DELAY_MS)
 
     def _resume_view_warmup_on_map(self, event) -> None:
+        if event.widget is self.root:
+            self._schedule_support_prompt()
         if event.widget is self.root and self._view_warmup_after_id is None and not self._closing:
             generation = self._view_warmup_generation
             self._view_warmup_after_id = self.root.after_idle(self._schedule_after_first_paint, generation)
@@ -1017,6 +1042,8 @@ class BreakEnforcerApp:
         callback = self._view_request_callback
         self._view_request = self._view_request_callback = None
         self.root.configure(cursor="")
+        if self.tabview.get() != main:
+            self._hide_support_prompt()
         self._select_tab_immediately(self.tabview, main)
         self._last_ready_main_tab = main
         if main == "Statystyki" and self.stats_view_var.get() == "Udostępnij":
@@ -1030,6 +1057,7 @@ class BreakEnforcerApp:
         self._release_view_prepaint(keep_mapped=True)
         if callback is not None:
             callback()
+        self._schedule_support_prompt()
 
     def _warm_view_step(self, generation: int) -> None:
         if generation != self._view_warmup_generation or self._closing:
@@ -1222,7 +1250,7 @@ class BreakEnforcerApp:
         else:
             self.settings_feedback_lbl.pack_forget()
 
-    def _wrap_label_text(self, label: ctk.CTkLabel, maximum: int | None = None) -> None:
+    def _wrap_label_text(self, label: ctk.CTkLabel | SettingsText, maximum: int | None = None) -> None:
         """Wrap to allocated logical width, including layout changes after scrolling."""
         physical_width = label.winfo_width()
         if physical_width <= 1:
@@ -1235,16 +1263,13 @@ class BreakEnforcerApp:
             label.configure(wraplength=wrap)
 
     def _layout_stats_cards(self, columns: int | None = None) -> None:
-        if not hasattr(self, "stat_card_widgets"):
+        if not hasattr(self, "stats_grid"):
             return
         safe_columns = max(1, min(2, int(columns or 2)))
         if getattr(self, "_stats_columns", None) == safe_columns:
             return
         self._stats_columns = safe_columns
-        for idx, (_, box) in enumerate(self.stat_card_widgets):
-            box.grid(row=idx // safe_columns, column=idx % safe_columns, sticky="nsew", padx=4, pady=4)
-        for col in range(4):
-            self.stats_grid.grid_columnconfigure(col, weight=1 if col < safe_columns else 0, minsize=0)
+        self.stats_grid.set_columns(safe_columns)
 
     def _build_header(self, parent: ctk.CTkFrame) -> None:
         header = ctk.CTkFrame(parent, fg_color="transparent")
@@ -1255,10 +1280,12 @@ class BreakEnforcerApp:
         logo_path = ASSETS_DIR / self.brand.logo_file
         if logo_path.exists():
             try:
+                file_info = logo_path.stat()
                 pil_img = Image.open(logo_path)
                 ratio = 90 / max(1, pil_img.width)
                 image = ctk.CTkImage(pil_img, size=(90, int(pil_img.height * ratio)))
                 self._header_logo_image = image
+                self._header_logo_source = (logo_path, file_info.st_mtime_ns, file_info.st_size)
                 self._header_logo_aspect = pil_img.height / max(1, pil_img.width)
                 logo_lbl = ctk.CTkLabel(header, image=image, text="", cursor="hand2")
                 self._header_logo_label = logo_lbl
@@ -1337,6 +1364,7 @@ class BreakEnforcerApp:
         tab = ctk.CTkScrollableFrame(status_tab, fg_color=COLORS["surface"])
         defer_owned_scrollbar_flush(tab)
         self.status_scroll = tab
+        tab._parent_canvas.bind("<MouseWheel>", lambda _event: self._schedule_support_prompt(), add="+")
         tab.grid(row=0, column=0, sticky="nsew")
         self.update_footer = ctk.CTkFrame(status_tab, fg_color="transparent")
         self.update_footer.grid(row=1, column=0, sticky="ew")
@@ -1472,23 +1500,24 @@ class BreakEnforcerApp:
     def _build_stats_tab(self) -> None:
         self._finish_view_build("Statystyki")
 
-    def _refresh_achievement_views(self) -> None:
+    def _refresh_achievement_views(self, snapshot: dict | None = None) -> None:
         if "stats-overview" in getattr(self, "_view_builders", {}):
             return
-        for _step in self._achievement_view_steps():
+        for _step in self._achievement_view_steps(snapshot=snapshot):
             pass
 
     def _stats_overview_steps(self):
         tab = self.tabview.tab("Statystyki")
         yield
         self.stats_scroll = ctk.CTkScrollableFrame(tab, fg_color=COLORS["surface"])
+        self.stats_scroll._parent_canvas.bind("<MouseWheel>", lambda _event: self._schedule_support_prompt(), add="+")
         defer_owned_scrollbar_flush(self.stats_scroll)
         yield
         self.stats_scroll.pack(fill="both", expand=True, padx=4, pady=(4, 6))
         yield
         yield
         available_width = int(self.root.winfo_width() / ctk.ScalingTracker.get_widget_scaling(self.root))
-        self.stats_content = ctk.CTkFrame(self.stats_scroll, fg_color=COLORS["surface"],
+        self.stats_content = ctk.CTkFrame(self.stats_scroll, fg_color=COLORS["surface"], corner_radius=0,
                                           width=stats_content_width(available_width))
         yield
         self.stats_content.pack(fill="x", expand=True, padx=8, pady=(0, 16))
@@ -1505,13 +1534,13 @@ class BreakEnforcerApp:
         yield
         self.stats_view_buttons = self._stats_choice_row(self.stats_content, ("Przegląd", "Osiągnięcia", "Udostępnij"), "Przegląd", self._show_stats_view)
         yield
-        self.stats_views_host = ctk.CTkFrame(self.stats_content, fg_color=COLORS["surface"], height=1)
+        self.stats_views_host = ctk.CTkFrame(self.stats_content, fg_color=COLORS["surface"], height=1, corner_radius=0)
         yield
         self.stats_views_host.pack(fill="x")
         yield
-        self.stats_overview = ctk.CTkFrame(self.stats_views_host, fg_color=COLORS["surface"])
-        self.stats_collection = ctk.CTkFrame(self.stats_views_host, fg_color=COLORS["surface"])
-        self.share_actions = ctk.CTkFrame(self.stats_views_host, fg_color=COLORS["surface"])
+        self.stats_overview = ctk.CTkFrame(self.stats_views_host, fg_color=COLORS["surface"], corner_radius=0)
+        self.stats_collection = ctk.CTkFrame(self.stats_views_host, fg_color=COLORS["surface"], corner_radius=0)
+        self.share_actions = ctk.CTkFrame(self.stats_views_host, fg_color=COLORS["surface"], corner_radius=0)
         self.stats_overview.place(x=0, y=0, relwidth=1)
         self.stats_collection.place(x=0, y=0, relwidth=1)
         self.stats_collection._breakkeeper_prepaint_hidden = True
@@ -1519,23 +1548,6 @@ class BreakEnforcerApp:
         self.stats_overview.lift()
         for frame in (self.stats_overview, self.stats_collection, self.share_actions):
             frame.bind("<Configure>", self._fit_stats_view_host, add="+")
-        yield
-        self.support_prompt = ctk.CTkFrame(self.stats_overview, border_width=1, border_color=COLORS["border"])
-        ctk.CTkLabel(self.support_prompt, text="Podoba Ci się Przerywnik?", font=("Segoe UI", 14, "bold"), anchor="w").pack(fill="x", padx=12, pady=(10, 4))
-        ctk.CTkLabel(self.support_prompt, text="Możesz dać mu gwiazdkę na GitHubie lub pobrać ściągawkę.", anchor="w", wraplength=480, justify="left").pack(fill="x", padx=12)
-        actions = ctk.CTkFrame(self.support_prompt, fg_color="transparent")
-        actions.pack(fill="x", padx=8, pady=8)
-        ctk.CTkButton(actions, text="Gwiazdka na GitHubie", command=lambda: self._respond_support_prompt("https://github.com/eplecy-pl/przerywnik")).pack(side="left", padx=4)
-        ctk.CTkButton(actions, text="Ściągawka", command=lambda: self._respond_support_prompt("https://eplecy.pl/przerywnik/#newsletter")).pack(side="left", padx=4)
-        ctk.CTkButton(actions, text="Ukryj", fg_color=COLORS["secondary"], command=self._respond_support_prompt).pack(side="left", padx=4)
-        yield
-        self.stats_grid = ctk.CTkFrame(self.stats_overview, fg_color="transparent")
-        yield
-        self.stats_grid.pack(fill="x", pady=(0, 8))
-        yield
-        self.stat_labels = {}
-        yield
-        self.stat_card_widgets = []
         yield
         labels = [
             ("today_breaks", "Przerwy dzisiaj", "Ukończone przerwy dzisiaj."),
@@ -1546,28 +1558,23 @@ class BreakEnforcerApp:
             ("best_break_day_streak", "Najdłuższa passa", "Najdłuższa seria kolejnych dni z ukończoną przerwą."),
         ]
         yield
-        for key, title, description in labels:
-            box = ctk.CTkFrame(self.stats_grid, height=94, border_width=1, border_color=COLORS["border"])
-            ctk.CTkLabel(box, text=title, font=("Segoe UI", 13), anchor="w").pack(fill="x", padx=12, pady=(10, 0))
-            value = ctk.CTkLabel(box, text="0", font=("Segoe UI", 27, "bold"), text_color=COLORS["accent_text"], anchor="w")
-            value.pack(fill="x", padx=12, pady=(0, 8))
-            self._add_tooltip(value, description)
-            self.stat_labels[key] = value
-            self.stat_card_widgets.append((key, box))
-            yield
+        self.stats_grid = StatsCards(self.stats_overview, labels, self._add_tooltip)
+        self.stats_grid.pack(fill="x", pady=(0, 8))
+        self.stat_labels = dict(self.stats_grid.values)
+        yield
         self._layout_stats_cards(stats_card_columns(available_width))
         yield
         self.more_numbers_button = ctk.CTkButton(self.stats_overview, text="Więcej liczb - pokaż", fg_color=COLORS["secondary"], command=self._toggle_more_numbers)
         yield
         self.more_numbers_button.pack(fill="x", padx=4, pady=(12, 8))
         yield
-        self.more_numbers_frame = ctk.CTkFrame(self.stats_overview, fg_color="transparent")
+        self.more_numbers_frame = ctk.CTkFrame(self.stats_overview, fg_color="transparent", corner_radius=0)
         yield
         self.stats_summary_frame = ctk.CTkFrame(self.stats_overview, border_width=1, border_color=COLORS["border"])
         yield
         self.stats_summary_frame.pack(fill="x", padx=4, pady=(12, 8))
         yield
-        self.week_summary_lbl = ctk.CTkLabel(self.stats_summary_frame, text="", font=("Segoe UI", 14, "bold"), anchor="w", wraplength=480, justify="left")
+        self.week_summary_lbl = SettingsText(self.stats_summary_frame, text="", font=("Segoe UI", 14, "bold"), anchor="w", wraplength=480, justify="left")
         yield
         self.week_summary_lbl.pack(fill="x", padx=12, pady=(10, 4))
         yield
@@ -1581,7 +1588,7 @@ class BreakEnforcerApp:
         # inside the summary's border when level text wraps or points reappear.
         self.gamification_frame.pack(fill="x", padx=2)
         yield
-        self.level_summary_lbl = ctk.CTkLabel(self.gamification_frame, text="", text_color=COLORS["muted"], anchor="w", wraplength=480, justify="left")
+        self.level_summary_lbl = SettingsText(self.gamification_frame, text="", text_color=COLORS["muted"], anchor="w", wraplength=480, justify="left")
         yield
         self.level_summary_lbl.pack(fill="x", padx=12, pady=(6, 4))
         yield
@@ -1591,13 +1598,13 @@ class BreakEnforcerApp:
         yield
         self.level_progress.pack(fill="x", padx=12, pady=(0, 10))
         yield
-        self.stats_insight_lbl = ctk.CTkLabel(self.stats_summary_frame, text="", text_color=COLORS["muted"], wraplength=480, justify="left")
+        self.stats_insight_lbl = SettingsText(self.stats_summary_frame, text="", text_color=COLORS["muted"], wraplength=480, justify="left")
         yield
         self.stats_insight_lbl.pack(fill="x", padx=12, pady=(0, 10))
         yield
-        ctk.CTkLabel(self.stats_overview, text="Najbliższe osiągnięcia", font=("Segoe UI", 17, "bold"), anchor="w").pack(fill="x", padx=4, pady=(12, 6))
+        SettingsText(self.stats_overview, text="Najbliższe osiągnięcia", font=("Segoe UI", 17, "bold"), anchor="w").pack(fill="x", padx=4, pady=(12, 6))
         yield
-        self.nearest_goals_frame = ctk.CTkFrame(self.stats_overview, fg_color="transparent")
+        self.nearest_goals_frame = ctk.CTkFrame(self.stats_overview, fg_color="transparent", corner_radius=0)
         yield
         self.nearest_goals_frame.pack(fill="x", padx=4)
         yield
@@ -1708,6 +1715,8 @@ class BreakEnforcerApp:
         self._view_request = None
         self._view_request_callback = None
         self.root.configure(cursor="")
+        if self.stats_view_var.get() != view:
+            self._hide_support_prompt()
         self.stats_view_var.set(view)
         self._highlight_stats_choice(self.stats_view_buttons, view)
         self.stats_heading.configure(text={"Osiągnięcia": "Twoje osiągnięcia", "Udostępnij": "Udostępnij"}.get(view, "Twój rytm"))
@@ -1727,11 +1736,14 @@ class BreakEnforcerApp:
             self.stats_view_buttons[view]._canvas.focus_set()
         self._fit_stats_view_host()
         self._release_view_prepaint(keep_mapped=True)
-        self._refresh_achievement_views()
+        self._schedule_support_prompt()
         if view == "Udostępnij":
             self._start_share_prepare()
+        else:
+            self._refresh_achievement_views()
         self.root.after_idle(lambda: self.stats_scroll._parent_canvas.yview_moveto(0))
         self._sync_stats_view_mapping()
+        self._defer_background_view_warmup()
 
     def _sync_stats_view_mapping(self) -> None:
         # The collection builder needs mapped rows until its paint step ends.
@@ -1800,38 +1812,39 @@ class BreakEnforcerApp:
     def _achievement_row(self, parent, item: dict, *, show_state=True):
         row = ctk.CTkFrame(parent, border_width=1, border_color=COLORS["border"])
         row.pack(fill="x", pady=3)
+        label_type = SettingsText if parent is getattr(self, "nearest_goals_frame", None) else ctk.CTkLabel
         state = "Zdobyte" if item["unlocked"] else "Do zdobycia"
         title = ("✓ " if item["unlocked"] else "? " if item["visibility"] == "secret" else "○ ") + item["title"]
-        title_label = ctk.CTkLabel(row, text=title, font=("Segoe UI", 13, "bold"), anchor="w", justify="left", wraplength=460)
+        title_label = label_type(row, text=title, font=("Segoe UI", 13, "bold"), anchor="w", justify="left", wraplength=460)
         title_label.pack(fill="x", padx=12, pady=(8, 0))
         showing_detail = item["unlocked"] and item["id"] == getattr(self, "_presenting_milestone_id", None)
         if showing_detail:
-            body_label = ctk.CTkLabel(row, text=item["body"], anchor="w", justify="left",
+            body_label = label_type(row, text=item["body"], anchor="w", justify="left",
                                      wraplength=460, text_color=COLORS["muted"])
             body_label.pack(fill="x", padx=12, pady=(2, 4))
             row._milestone_detail_widgets = (title_label, body_label)
         condition = achievement_condition_text(item)
         if not showing_detail or condition != item["body"]:
-            ctk.CTkLabel(row, text=condition, anchor="w", justify="left", wraplength=460, text_color=COLORS["muted"]).pack(fill="x", padx=12)
+            label_type(row, text=condition, anchor="w", justify="left", wraplength=460, text_color=COLORS["muted"]).pack(fill="x", padx=12)
         if item["visibility"] != "secret" or item["unlocked"]:
             unit = " min" if item.get("family") == "time" else ""
             progress = item["progress"]
             # Historic unlocks may lack counter evidence: do not invent progress/date.
             text = state if item["unlocked"] else f"{progress} / {item['threshold']}{unit} - {state}"
-            ctk.CTkLabel(row, text=text, anchor="w", text_color=COLORS["accent_text"] if item["unlocked"] else COLORS["muted"]).pack(fill="x", padx=12, pady=(2, 6))
+            label_type(row, text=text, anchor="w", text_color=COLORS["accent_text"] if item["unlocked"] else COLORS["muted"]).pack(fill="x", padx=12, pady=(2, 6))
             if not item["unlocked"]:
                 bar = ctk.CTkProgressBar(row, height=8)
                 bar.set(progress / item["threshold"])
                 bar.pack(fill="x", padx=12, pady=(0, 10))
         else:
-            ctk.CTkLabel(row, text="Jeszcze nieodkryte", anchor="w", text_color=COLORS["muted"]).pack(fill="x", padx=12, pady=(2, 8))
+            label_type(row, text="Jeszcze nieodkryte", anchor="w", text_color=COLORS["muted"]).pack(fill="x", padx=12, pady=(2, 8))
         row.bind("<Configure>", lambda event: self._wrap_achievement_row(row, event.width), add="+")
         return row
 
     def _wrap_achievement_row(self, row, physical_width: int) -> None:
         width = int(physical_width / ctk.ScalingTracker.get_widget_scaling(self.root)) - 28
         for child in row.winfo_children():
-            if isinstance(child, ctk.CTkLabel):
+            if isinstance(child, (ctk.CTkLabel, SettingsText)):
                 wrap = max(100, width)
                 if child.cget("wraplength") != wrap:
                     child.configure(wraplength=wrap)
@@ -1850,11 +1863,11 @@ class BreakEnforcerApp:
             self._achievement_row(self.nearest_goals_frame, item)
             yield
         if not projection["nearest"]:
-            ctk.CTkLabel(self.nearest_goals_frame, text="Wszystkie obecne cele tych ścieżek są zdobyte.", wraplength=460, justify="left").pack(fill="x", pady=8)
+            SettingsText(self.nearest_goals_frame, text="Wszystkie obecne cele tych ścieżek są zdobyte.", wraplength=460, justify="left").pack(fill="x", pady=8)
             yield
 
-    def _achievement_view_steps(self, *, prepare_collection=False):
-        projection = achievement_collection_view(self.stats.snapshot())
+    def _achievement_view_steps(self, *, prepare_collection=False, snapshot: dict | None = None):
+        projection = achievement_collection_view(self.stats.snapshot() if snapshot is None else snapshot)
         yield from self._nearest_goal_steps(projection)
         if hasattr(self, "snooze_observations_lbl"):
             observations = [item["body"] for item in projection["observations"] if item["unlocked"]]
@@ -2024,36 +2037,11 @@ class BreakEnforcerApp:
         self.settings_tabs.grid(row=0, column=0, sticky="nsew", padx=6, pady=0)
         yield
 
-        section_names = ["Najważniejsze", "Wygląd", "Zaawansowane"]
-        yield
-        sections: dict[str, ctk.CTkScrollableFrame] = {}
-        yield
-        for name in section_names:
+        self._settings_sections = {}
+        self._settings_section_corners = {}
+        for name in self._SETTINGS_PARTS:
             self.settings_tabs.add(name)
-            frame = ctk.CTkScrollableFrame(self.settings_tabs.tab(name), fg_color=COLORS["surface"])
-            defer_owned_scrollbar_flush(frame)
-            frame.pack(fill="both", expand=True, padx=6, pady=4)
-            sections[name] = frame
-            yield
         self._wire_tab_intent(self.settings_tabs)
-        yield
-        self._settings_sections = dict(sections)
-        yield
-        self._settings_section_corners = {name: frame.cget("corner_radius") for name, frame in sections.items()}
-        yield
-        sections.update(
-            {
-                "Podstawowe": sections["Najważniejsze"],
-                "Zachowanie": sections["Zaawansowane"],
-                "Wygląd aplikacji": sections["Wygląd"],
-                "Ekran przerwy": sections["Wygląd"],
-                "Start i aktualizacje": sections["Zaawansowane"],
-                "O aplikacji": sections["Zaawansowane"],
-            }
-        )
-        yield
-
-        self._settings_section_routes = sections
         yield
         footer = ctk.CTkFrame(tab, fg_color="transparent")
         yield
@@ -2075,9 +2063,21 @@ class BreakEnforcerApp:
         self._settings_changed()
         yield
 
+    def _create_settings_section(self, name: str) -> ctk.CTkScrollableFrame:
+        frame = ctk.CTkScrollableFrame(self.settings_tabs.tab(name), fg_color=COLORS["surface"])
+        defer_owned_scrollbar_flush(frame)
+        compact = self._settings_compact_layout
+        self._settings_sections[name] = frame
+        self._settings_section_corners[name] = frame.cget("corner_radius")
+        if compact:
+            frame.configure(corner_radius=0)
+        frame.pack(fill="both", expand=True, padx=2 if compact else 6, pady=2 if compact else 4)
+        return frame
+
     def _settings_basic_steps(self):
-        frame = self._settings_section_routes["Podstawowe"]
-        ctk.CTkLabel(frame, text="Czasy i powiadomienia", font=("Segoe UI", 17, "bold")).pack(anchor="w", pady=(2, 8))
+        frame = self._create_settings_section("Najważniejsze")
+        yield
+        SettingsText(frame, text="Czasy i powiadomienia", font=("Segoe UI", 17, "bold")).pack(anchor="w", pady=(2, 8))
         self._section_hint(frame, "Profil ustawia rytm i przypomnienia. Odroczenia wybierasz niezależnie.")
         self.settings_preset_menu = ctk.CTkOptionMenu(frame, values=list(preset_options(self.config).values()), variable=self.settings_preset_var, command=self._edit_settings_preset, width=SETTINGS_FIELD_WIDTH)
         self.settings_preset_menu.pack(anchor="w", pady=8)
@@ -2105,18 +2105,18 @@ class BreakEnforcerApp:
         mode_menu.pack(anchor="w", pady=(0, 8))
         self._add_tooltip(mode_menu, f"Pełny ekran przepuszcza wejście; {HOTKEY_LABEL} odkłada przerwę. Oba tryby bez blokowania kończą się automatycznie.")
         yield
-        ctk.CTkLabel(frame, text="Odroczenia przerwy", font=("Segoe UI", 17, "bold")).pack(anchor="w", pady=(20, 8))
+        SettingsText(frame, text="Odroczenia przerwy", font=("Segoe UI", 17, "bold")).pack(anchor="w", pady=(20, 8))
         self._entry(frame, "Krótkie odroczenie", self.snooze_short_var, "Pierwszy przycisk odroczenia podczas przerwy. Wspólne dla wszystkich rytmów.", unit="s")
         self._entry(frame, "Długie odroczenie", self.snooze_long_var, "Drugi przycisk oraz Esc podczas trwającej przerwy. W minutach, np. 5 lub 1,5. Po ukończeniu przerwy Esc wraca do pracy.", unit="min")
         ctk.CTkButton(frame, text="Przywróć domyślne czasy", height=38, width=220, fg_color=COLORS["secondary"], command=self.reset_time_settings).pack(anchor="w", pady=(8, 4))
         yield
-        ctk.CTkLabel(frame, text="Język aplikacji", font=("Segoe UI", 17, "bold")).pack(anchor="w", pady=(20, 8))
+        SettingsText(frame, text="Język aplikacji", font=("Segoe UI", 17, "bold")).pack(anchor="w", pady=(20, 8))
         language_menu = ctk.CTkOptionMenu(frame, values=list(self.language_labels.keys()) or ["Polski"], variable=self.content_language_var, width=SETTINGS_FIELD_WIDTH)
         language_menu.pack(anchor="w", pady=(0, 10))
         self._add_tooltip(language_menu, "Język dostępnych treści aplikacji; nie wybiera tonu tekstów przerwy.")
         yield
         self._switch(frame, "Pokazuj punkty i poziomy rytmu", self.points_enabled_var, "Ukrycie punktów nie usuwa statystyk i osiągnięć.")
-        ctk.CTkLabel(frame, text="Po ręcznym uruchomieniu timera").pack(anchor="w", pady=(12, 4))
+        SettingsText(frame, text="Po ręcznym uruchomieniu timera").pack(anchor="w", pady=(12, 4))
         menu = ctk.CTkOptionMenu(frame, values=list(PANEL_AFTER_START_LABELS.values()), variable=self.panel_after_start_var, width=SETTINGS_FIELD_WIDTH)
         menu.pack(anchor="w", pady=(0, 10))
         self._add_tooltip(menu, "Działanie panelu po kliknięciu Rozpocznij pracę. Przycisk X ma osobne ustawienie w Zaawansowanych.")
@@ -2125,8 +2125,7 @@ class BreakEnforcerApp:
         yield
 
     def _settings_appearance_steps(self):
-        sections = self._settings_section_routes
-        frame = sections["Wygląd aplikacji"]
+        frame = self._create_settings_section("Wygląd")
         yield
         ctk.CTkLabel(frame, text="Wygląd aplikacji", font=("Segoe UI", 17, "bold")).pack(anchor="w", pady=(2, 8))
         yield
@@ -2143,8 +2142,6 @@ class BreakEnforcerApp:
         ctk.CTkButton(frame, text="Przywróć ustawienia aplikacji", height=38, width=240, fg_color=COLORS["secondary"], command=self.reset_app_settings).pack(anchor="w", pady=(6, 4))
         yield
 
-        frame = sections["Ekran przerwy"]
-        yield
         ctk.CTkLabel(frame, text="Wygląd przerwy", font=("Segoe UI", 17, "bold")).pack(anchor="w", pady=(22, 8))
         yield
         self._section_hint(
@@ -2231,7 +2228,8 @@ class BreakEnforcerApp:
         yield
 
     def _settings_advanced_steps(self):
-        frame = self._settings_section_routes["Zaawansowane"]
+        frame = self._create_settings_section("Zaawansowane")
+        yield
         advanced_frame = frame
         ctk.CTkLabel(frame, text="Aktualizacje", font=("Segoe UI", 17, "bold")).pack(anchor="w", pady=(2, 8))
         yield
@@ -2955,10 +2953,10 @@ class BreakEnforcerApp:
 
     def _entry(self, parent: ctk.CTkFrame, label: str, var: ctk.StringVar, tooltip: str = "",
                *, unit: str = "", width: int = 112, full_width: bool = False) -> ctk.CTkEntry:
-        row = ctk.CTkFrame(parent, fg_color="transparent")
+        row = SettingsRow(parent)
         row.pack(fill="x", pady=(8, 4))
         row.grid_columnconfigure(0, weight=1)
-        caption = ctk.CTkLabel(row, text=label, anchor="w", justify="left")
+        caption = SettingsText(row, text=label, anchor="w", justify="left")
         caption.grid(row=0, column=0, sticky="ew", padx=(0, 10))
         caption.bind("<Configure>", lambda _event: self._wrap_label_text(caption), add="+")
         entry = ctk.CTkEntry(row, textvariable=var, width=width)
@@ -2970,13 +2968,13 @@ class BreakEnforcerApp:
         else:
             entry.grid(row=0, column=1, sticky="e")
             if unit:
-                ctk.CTkLabel(row, text=unit, width=32, anchor="w").grid(row=0, column=2, padx=(6, 0))
+                SettingsText(row, text=unit, width=32, anchor="w").grid(row=0, column=2, padx=(6, 0))
         if tooltip:
             self._add_tooltip(entry, tooltip)
         return entry
 
-    def _section_hint(self, parent: ctk.CTkFrame, text: str) -> ctk.CTkLabel:
-        label = ctk.CTkLabel(
+    def _section_hint(self, parent: ctk.CTkFrame, text: str) -> SettingsText:
+        label = SettingsText(
             parent,
             text=text,
             font=("Segoe UI", 12),
@@ -3643,18 +3641,81 @@ class BreakEnforcerApp:
                 self.status_lbl.pack_forget()
                 self.status_feedback_host.pack_forget()
 
+    def _support_panel_unmapped(self, event) -> None:
+        if event.widget is self.root:
+            self._hide_support_prompt()
+
+    def _support_panel_focused(self, event) -> None:
+        self._schedule_support_prompt()
+
+    def _hide_support_prompt(self) -> None:
+        card = getattr(self, "_support_prompt_card", None)
+        if card is not None:
+            try:
+                card.destroy()
+            except tk.TclError:
+                pass
+            self._support_prompt_card = None
+        self._support_prompt_kind = None
+
     def _respond_support_prompt(self, url=None) -> None:
-        candidate = deepcopy(self.config)
-        candidate.setdefault("stats", {})["support_prompt_dismissed"] = True
-        try:
-            self.config_manager.save(candidate)
-        except OSError:
-            self._messagebox("showerror", "Nie udało się zapisać", "Sprawdź dostęp do folderu danych aplikacji i spróbuj ponownie.", parent=self.root)
-            return
-        self.config = candidate
-        self.support_prompt.pack_forget()
+        self._hide_support_prompt()
         if url:
             self._open_link_safe(url)
+
+    def _schedule_support_prompt(self) -> None:
+        if not hasattr(self, "root") or getattr(self, "_closing", False) or getattr(self, "_support_prompt_after", None) is not None:
+            return
+        self._support_prompt_after = self.root.after_idle(self._show_eligible_support_prompt)
+
+    def _show_eligible_support_prompt(self) -> None:
+        self._support_prompt_after = None
+        if (getattr(self, "_support_prompt_kind", None) or getattr(self, "_read_only_profile", False)
+                or getattr(self, "is_break", False) or not self.root.winfo_viewable()
+                or float(self.root.attributes("-alpha")) < 0.9 or not _panel_is_foreground(self.root)
+                or not hasattr(self, "tabview")):
+            return
+        stats_config = self.config.get("stats", {})
+        if stats_config.get("support_prompt_dismissed", False):
+            return
+        main = self.tabview.get()
+        if main == "Statystyki" and hasattr(self, "stats_view_var") and self.stats_view_var.get() == "Przegląd" and hasattr(self, "stats_grid") and self.stats_overview.winfo_viewable() and self.stats_scroll._parent_canvas.yview()[0] <= 0.01:
+            kind, key, threshold, parent, before = "star", "star_prompt_seen", 5, self.stats_overview, self.stats_grid
+        elif (main == "Status" and getattr(self, "is_running", False) and self.timer_engine.state == TimerState.WORKING
+              and hasattr(self, "status_scroll") and self.status_scroll.winfo_viewable() and self.status_scroll._parent_canvas.yview()[0] <= 0.01
+              and not self.config.get("appearance", {}).get("checklist_received", False)
+              and self.config.get("content", {}).get("educational_materials_enabled", True)):
+            kind, key, threshold, parent, before = "checklist", "checklist_prompt_seen", 10, self.status_scroll, self.status_greeting_lbl
+        else:
+            return
+        if stats_config.get(key, False):
+            return
+        snapshot = self.stats.snapshot()
+        if snapshot.get("total_breaks_completed", 0) < threshold or (kind == "checklist" and snapshot.get("total_work_returns", 0) < 10):
+            return
+        card = ctk.CTkFrame(parent, border_width=1, border_color=COLORS["border"])
+        if kind == "star":
+            title, text, action, url = "Podoba Ci się Przerywnik?", "Możesz dać mu gwiazdkę na GitHubie.", "Gwiazdka na GitHubie", "https://github.com/eplecy-pl/przerywnik"
+        else:
+            title, text, action, url = "Ściągawka do pracy przy biurku", "Zapisz się do newslettera i pobierz ściągawkę.", "Zobacz ściągawkę", "https://eplecy.pl/przerywnik/#newsletter"
+        ctk.CTkLabel(card, text=title, font=("Segoe UI", 14, "bold"), anchor="w").pack(fill="x", padx=12, pady=(10, 4))
+        ctk.CTkLabel(card, text=text, anchor="w", wraplength=480, justify="left").pack(fill="x", padx=12)
+        actions = ctk.CTkFrame(card, fg_color="transparent")
+        actions.pack(fill="x", padx=8, pady=8)
+        ctk.CTkButton(actions, text=action, command=lambda: self._respond_support_prompt(url)).pack(side="left", padx=4)
+        ctk.CTkButton(actions, text="Ukryj", fg_color=COLORS["secondary"], command=self._respond_support_prompt).pack(side="left", padx=4)
+        enable_keyboard_navigation(card)
+        candidate = deepcopy(self.config)
+        candidate.setdefault("stats", {})[key] = True
+        try:
+            self.config_manager.save(candidate)
+        except (OSError, ValueError):
+            card.destroy()
+            return
+        self.config = candidate
+        self._support_prompt_card = card
+        self._support_prompt_kind = kind
+        card.pack(fill="x", padx=4, pady=(0, 12), before=before)
 
     def _refresh_stats_labels(self) -> None:
         if "stats-overview" in getattr(self, "_view_builders", {}):
@@ -3664,12 +3725,7 @@ class BreakEnforcerApp:
             self._refresh_next_result()
             return
         snapshot = self.stats.snapshot()
-        if hasattr(self, "support_prompt"):
-            visible = snapshot.get("total_breaks_completed", 0) >= 5 and not self.config.get("stats", {}).get("support_prompt_dismissed", False)
-            if visible and not self.support_prompt.winfo_manager():
-                self.support_prompt.pack(fill="x", padx=4, pady=(0, 12), before=self.stats_grid)
-            elif not visible and self.support_prompt.winfo_manager():
-                self.support_prompt.pack_forget()
+        self._schedule_support_prompt()
         summary = dashboard_summary(snapshot, self._weekly_break_goal())
         stat_values = {
             **snapshot,
@@ -3719,8 +3775,8 @@ class BreakEnforcerApp:
             if self.stats_insight_lbl.cget("text") != insight:
                 self.stats_insight_lbl.configure(text=insight)
             self._apply_points_visibility()
-        self._refresh_achievement_views()
-        self._refresh_next_result()
+        self._refresh_achievement_views(snapshot)
+        self._refresh_next_result(snapshot)
 
     def _apply_points_visibility(self) -> None:
         if not hasattr(self, "gamification_frame"):
@@ -3735,11 +3791,12 @@ class BreakEnforcerApp:
     def _weekly_break_goal(self) -> int:
         return max(1, int(self.config.get("stats", {}).get("weekly_break_goal", 20)))
 
-    def _refresh_next_result(self) -> None:
+    def _refresh_next_result(self, snapshot: dict | None = None) -> None:
         if not hasattr(self, "next_result_lbl"):
             return
         now = dt.datetime.now()
-        snapshot = self.stats.snapshot()
+        if snapshot is None:
+            snapshot = self.stats.snapshot()
         today = bucket(snapshot, "daily", now.date().isoformat())
         result = f"Przerwy dzisiaj: {today['breaks_completed']} · {today['minutes']} min"
         if self.next_result_lbl.cget("text") != result:
@@ -3772,6 +3829,7 @@ class BreakEnforcerApp:
         self._telemetry_event("timer_started", stage="timer")
         self._sync_status_buttons()
         self._update_time_displays()
+        self._schedule_support_prompt()
         if show_choice_dialog:
             panel_behavior = self.config.get("appearance", {}).get("panel_after_manual_start", "ask")
             if not self.config.get("onboarding", {}).get("manual_start_intro_seen", False):
@@ -3805,6 +3863,7 @@ class BreakEnforcerApp:
         self._sync_status_buttons()
         self._update_time_displays()
         self._set_tray_title(self._tray_title_text())
+        self._schedule_support_prompt()
 
     def stop_timer(self) -> None:
         if getattr(self, "_updating", False):
@@ -4101,6 +4160,7 @@ class BreakEnforcerApp:
                     self.stats.mark_natural_break_completed(required)
                     self._telemetry_event("natural_break_completed", stage="return")
                     self._refresh_stats_labels()
+                    self._schedule_support_prompt()
                     milestone = next_unseen_milestone(self.stats.snapshot())
                     if milestone:
                         self._queue_milestone(milestone)
@@ -4207,6 +4267,7 @@ class BreakEnforcerApp:
             self._update_time_displays()
             self.show_notification_custom("Naturalna przerwa. Timer pracy zresetowany.")
             self._refresh_stats_labels()
+            self._schedule_support_prompt()
             self._refresh_next_result()
             milestone = next_unseen_milestone(self.stats.snapshot())
             if milestone:
@@ -4219,6 +4280,7 @@ class BreakEnforcerApp:
         self._session_started_monotonic = self.timer_engine.clock()
         self.work_time_left = self.timer_engine.remaining_seconds()
         self._update_time_displays()
+        self._schedule_support_prompt()
         return False
 
     def _listed_app_has_focus(self) -> bool:
@@ -4262,6 +4324,7 @@ class BreakEnforcerApp:
             else:
                 self.show_notification_custom("Powrót z prezentacji. Masz 30 s na zapisanie pracy.")
         self._update_time_displays()
+        self._schedule_support_prompt()
         return False
 
     def _reset_notification_tracking(self, *, preserve_fired: bool = False) -> None:
@@ -4862,11 +4925,18 @@ class BreakEnforcerApp:
         self._break_exit_after_id = None
         self._break_ready_elements = []
         self._break_legal_labels = []
-        self._install_break_input_bindings()
         self._refresh_next_result()
         self.quote_cycles_left = 3
-        self.current_quote = self._select_primary_quote(test=test)
-        self.current_brand_nudge = self._select_brand_nudge(test=test)
+        behavior = self._break_view_config.get("behavior", {})
+        full_pass_through = not test and bool(behavior.get("full_pass_through_break", False))
+        self._pass_through_break = not test and (full_pass_through or bool(behavior.get("pass_through_break", False)))
+        if self._pass_through_break:
+            self.current_quote = None
+            self.current_brand_nudge = None
+        else:
+            self._install_break_input_bindings()
+            self.current_quote = self._select_primary_quote(test=test)
+            self.current_brand_nudge = self._select_brand_nudge(test=test)
         self._rendered_brand_nudge = None
         # Zdalne komunikaty high-priority nie mogą wejść do powierzchni,
         # której użytkownik nie może swobodnie opuścić.
@@ -4880,9 +4950,6 @@ class BreakEnforcerApp:
         self._logo_image_refs = []
         self._background_refs = []
 
-        behavior = self._break_view_config.get("behavior", {})
-        full_pass_through = not test and bool(behavior.get("full_pass_through_break", False))
-        self._pass_through_break = not test and (full_pass_through or bool(behavior.get("pass_through_break", False)))
         if self._pass_through_break:
             self._break_auto_close = True
             if not (self._show_full_passthrough_break() if full_pass_through else self._show_pass_through_break()):
@@ -4894,7 +4961,6 @@ class BreakEnforcerApp:
         for i, monitor in enumerate(monitors):
             bw = tk.Toplevel(self.root)
             bw.withdraw()
-            apply_window_icon(bw)
             self.break_windows.append(bw)
             bw.overrideredirect(True)
             bw.attributes("-topmost", True)
@@ -4977,7 +5043,10 @@ class BreakEnforcerApp:
                     timer_label = tk.Label(window, text="", bg=bg, fg=self._break_fg("white"), font=("Consolas", 44, "bold"))
                     timer_label.pack()
                 tk.Label(window, text=f"Aby odłożyć: {HOTKEY_LABEL}", bg=bg, fg=self._break_fg("white"), font=("Segoe UI", 16)).pack(pady=32)
-                window.update_idletasks()
+            # Flush all unmapped windows together before preparing their native
+            # handles. None may become visible until every monitor is ready.
+            self.root.update_idletasks()
+            for window, monitor in zip(windows, monitors):
                 if not placement.prepare_passthrough_window(window.winfo_id()):
                     raise RuntimeError("Nie udało się przygotować okna")
                 bounds = placement.Rect(monitor.x, monitor.y, monitor.x + monitor.width, monitor.y + monitor.height)
@@ -5157,6 +5226,55 @@ class BreakEnforcerApp:
         self._break_legal_labels.append(label)
         return label
 
+    def _break_footer_logo(self, target_w: int) -> ImageTk.PhotoImage:
+        logo_path = ASSETS_DIR / self.brand.logo_file
+        stat = logo_path.stat()
+        logo_source = (logo_path, stat.st_mtime_ns, stat.st_size)
+        key = (*logo_source, target_w)
+        cached = getattr(self, "_break_footer_logo_cache", None)
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        original = (self._header_logo_image.cget("light_image")
+                    if getattr(self, "_header_logo_source", None) == logo_source
+                    else None)
+        with (nullcontext(original) if original is not None else Image.open(logo_path)) as pil_img:
+            target_h = int(pil_img.height * (target_w / max(1, pil_img.width)))
+            size = (target_w, target_h)
+            if pil_img.mode in ("RGBA", "LA"):
+                # Pillow's RGBA resize drops reducing_gap in its
+                # internal alpha-premultiplied conversion.
+                mode = {"RGBA": "RGBa", "LA": "La"}[pil_img.mode]
+                resized = pil_img.convert(mode).resize(
+                    size, Image.Resampling.LANCZOS, reducing_gap=3.0
+                ).convert(pil_img.mode)
+            else:
+                resized = pil_img.resize(size, Image.Resampling.LANCZOS, reducing_gap=3.0)
+        logo_img = ImageTk.PhotoImage(resized, master=self.root)
+        self._break_footer_logo_cache = (key, logo_img)
+        return logo_img
+
+    def _prepare_break_assets(self) -> None:
+        """Prepare configured static images without creating break windows."""
+        try:
+            monitors = get_safe_monitors(self.root)
+            appearance = self.config["appearance"]
+            if appearance.get("show_brand_footer", True):
+                primary = next((monitor for i, monitor in enumerate(monitors)
+                                if is_primary_monitor(monitor, i, monitors)), None)
+                if primary is not None:
+                    try:
+                        self._break_footer_logo(break_layout_metrics(primary)["footer_logo_width"])
+                    except (OSError, ValueError, tk.TclError):
+                        pass  # The normal renderer can fall back to the brand name.
+            path = str(appearance.get("background_image", "")).strip()
+            if path:
+                bg = self._break_bg_color()
+                for monitor in monitors:
+                    self._break_background_cache.load_resized(path, monitor.width, monitor.height,
+                                                              background_color=bg)
+        except (OSError, ValueError, tk.TclError):
+            pass  # A break still has its ordinary lazy image and fallback path.
+
     def _render_brand_footer(self, bw: tk.Toplevel, bg: str, layout: dict[str, int]) -> None:
         if not self._break_view_config["appearance"].get("show_brand_footer", True):
             return
@@ -5167,20 +5285,14 @@ class BreakEnforcerApp:
         tk.Label(footer, text=self.brand.copy("signature"), font=("Segoe UI", layout["footer_font"], "italic"), fg=self._break_fg("#b8c2cc"), bg=bg).pack(pady=(0, 4))
         if logo_path.exists():
             try:
-                pil_img = Image.open(logo_path)
-                target_w = layout["footer_logo_width"]
-                target_h = int(pil_img.height * (target_w / max(1, pil_img.width)))
-                pil_img = pil_img.resize((target_w, target_h), Image.Resampling.LANCZOS)
-                logo_img = ImageTk.PhotoImage(pil_img)
+                logo_img = self._break_footer_logo(layout["footer_logo_width"])
                 self._logo_image_refs.append(logo_img)
                 logo = tk.Label(footer, image=logo_img, bg=bg)
                 logo.pack()
-                self._bind_break_refocus_tree(logo)
             except Exception:
                 tk.Label(footer, text=self.brand.brand_name, font=("Segoe UI", layout["footer_font"]), fg=self._break_fg("#b8c2cc"), bg=bg).pack()
         else:
             tk.Label(footer, text=self.brand.brand_name, font=("Segoe UI", layout["footer_font"]), fg=self._break_fg("#b8c2cc"), bg=bg).pack()
-        self._bind_break_refocus_tree(footer)
 
     def _select_brand_nudge(self, test: bool = False) -> dict | None:
         if test:
@@ -5788,6 +5900,7 @@ class BreakEnforcerApp:
         self._status_snoozed = False
         self._telemetry_event("work_return", stage="return")
         self._refresh_stats_labels()
+        self._schedule_support_prompt()
         self._sync_status_buttons()
         self._update_time_displays()
         milestone = next_unseen_milestone(self.stats.snapshot())
@@ -6260,6 +6373,30 @@ class BreakEnforcerApp:
         self._refresh_next_result()
         self._present_pending_milestone()
 
+    def _prepare_initial_panel(self) -> None:
+        # The window is already mapped at its final size, with opacity zero.
+        # Prepaint the actual tab frames before revealing the Status panel.
+        self._cancel_view_warmup()
+        self._view_waiting_first_paint = False
+        was_synchronous = getattr(self, "_synchronous_view_build", False)
+        self._synchronous_view_build = True
+        try:
+            for part in self._VIEW_ORDER:
+                while part not in self._prepared_views:
+                    if self._advance_view_part(part):
+                        self._restore_canvas_window_mapping()
+                        self.root.update_idletasks()
+        finally:
+            self._synchronous_view_build = was_synchronous
+        self._restore_canvas_window_mapping()
+        self.root.update_idletasks()
+        self.share_actions.place(x=0, y=0, relwidth=1)
+        self.share_actions.lower(self.stats_overview)
+        self.root.update_idletasks()
+        self._start_share_prepare(synchronous=True)
+        self._sync_stats_view_mapping()
+        self._prepare_break_assets()
+
     def _show_panel_positioned(self) -> None:
         if (self._closing or getattr(self, "_updating", False)
                 or self._panel_positioning):
@@ -6279,6 +6416,8 @@ class BreakEnforcerApp:
                 if not self._panel_position_ready:
                     self.root.geometry("+0+0")
                     self.root.update_idletasks()
+                if self._main_gui_ready and not self._read_only_profile:
+                    self._prepare_initial_panel()
             if not self._closing and not getattr(self, "_updating", False):
                 self.root.attributes("-alpha", 1)
                 self._panel_boot_shown = True
@@ -6603,7 +6742,7 @@ class BreakEnforcerApp:
                 and self.stats_view_var.get() == "Udostępnij"):
             self._start_share_prepare()
 
-    def _start_share_prepare(self, pending=None) -> bool:
+    def _start_share_prepare(self, pending=None, *, synchronous: bool = False) -> bool:
         if self._closing:
             return False
         snapshot = self._share_snapshot()
@@ -6656,6 +6795,10 @@ class BreakEnforcerApp:
             except Exception as exc:
                 results.put((None, None, exc))
 
+        if synchronous:
+            worker()
+            self._poll_share_prepare(generation, snapshot, results)
+            return getattr(self, "_share_ready_snapshot", None) == snapshot
         threading.Thread(target=worker, daemon=True).start()
         self.root.after(40, lambda: self._poll_share_prepare(generation, snapshot, results))
         return False

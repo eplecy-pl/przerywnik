@@ -809,6 +809,14 @@ class ViewPreparationTests(unittest.TestCase):
             prepare_until(app, lambda: app.tabview.get() == "Ustawienia")
             self.assertIn("settings-basic", app._prepared_views)
             self.assertNotIn("settings-advanced", app._prepared_views)
+            self.assertEqual(list(app._settings_sections), ["Najważniejsze"])
+            pending = app._view_warmup_after_id
+            self.assertIsNotNone(pending)
+            invoke_tab(app.tabview, "Status")
+            self.assertEqual(app.tabview.get(), "Status")
+            self.assertNotEqual(app._view_warmup_after_id, pending)
+            invoke_tab(app.tabview, "Ustawienia")
+            self.assertEqual(app.tabview.get(), "Ustawienia")
             baseline = app.work_time_var.get()
             app.work_time_var.set("47")
             with mock.patch.object(app, "_ask_settings_changes", return_value="stay"):

@@ -41,6 +41,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "stats": {
         "weekly_break_goal": 20,
         "support_prompt_dismissed": False,
+        "star_prompt_seen": False,
+        "checklist_prompt_seen": False,
     },
     "appearance": {
         "app_theme": "light",
@@ -387,6 +389,8 @@ def validate_config(config: dict[str, Any]) -> dict[str, Any]:
         clean["stats"] = deepcopy(defaults["stats"])
     stats = deep_merge(defaults["stats"], clean["stats"])
     stats["weekly_break_goal"] = as_int(stats.get("weekly_break_goal"), defaults["stats"]["weekly_break_goal"], 1, 200)
+    for key in ("support_prompt_dismissed", "star_prompt_seen", "checklist_prompt_seen"):
+        stats[key] = as_bool(stats.get(key), False)
     clean["stats"] = stats
 
     if not isinstance(clean.get("autorun"), dict):
@@ -548,8 +552,8 @@ class ConfigManager:
 
     def load(self) -> dict[str, Any]:
         user_exists = local_file_exists(self.user_file)
-        user_config = self._read_yaml(self.user_file, backup_invalid=not self.read_only)
-        user_config = _with_custom_notification_provenance(user_config)
+        persisted_config = self._read_yaml(self.user_file, backup_invalid=not self.read_only)
+        user_config = _with_custom_notification_provenance(persisted_config)
         user_config_corrupt = self.recovery_path is not None
         user_has_onboarding = isinstance(user_config.get("onboarding"), dict)
         user_appearance = user_config.get("appearance") if isinstance(user_config.get("appearance"), dict) else {}
@@ -572,7 +576,7 @@ class ConfigManager:
             # Istniejacy uzytkownik nie powinien ponownie dostac kreatora po
             # aktualizacji aplikacji. Nowy profil bez pliku pozostaje incomplete.
             config["onboarding"]["completed"] = True
-        if not self.read_only:
+        if not self.read_only and config != persisted_config:
             self.save(config)
         return config
 

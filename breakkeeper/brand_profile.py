@@ -124,19 +124,16 @@ class BrandProfileManager:
         self.allowed_hosts = tuple(allowed_hosts)
 
     def load(self, *, include_remote: bool = True) -> BrandProfile:
-        data = deepcopy(DEFAULT_BRAND)
-        data = deep_merge(data, self._read_yaml(DEFAULT_BRAND_FILE))
-        cached = (
-            sanitize_remote_brand_payload(
-                self._read_yaml(self.user_file), self.allowed_domains,
-                allowed_hosts=self.allowed_hosts,
-            )
-            if include_remote else None
-        )
+        packaged = self._read_yaml(DEFAULT_BRAND_FILE)
+        data = deep_merge(deepcopy(DEFAULT_BRAND), packaged)
+        persisted = self._read_yaml(self.user_file) if include_remote else {}
+        cached = sanitize_remote_brand_payload(
+            persisted, self.allowed_domains, allowed_hosts=self.allowed_hosts,
+        ) if include_remote else None
         if cached:
             data = deep_merge(data, cached)
-        data["app_version"] = self._installed_app_version()
-        if include_remote:
+        data["app_version"] = self._installed_app_version(packaged)
+        if include_remote and data != persisted:
             self.save(data)
         return BrandProfile(data)
 
@@ -169,10 +166,10 @@ class BrandProfileManager:
             )
             if payload is None:
                 return None
-            data = deepcopy(DEFAULT_BRAND)
-            data = deep_merge(data, self._read_yaml(DEFAULT_BRAND_FILE))
+            packaged = self._read_yaml(DEFAULT_BRAND_FILE)
+            data = deep_merge(deepcopy(DEFAULT_BRAND), packaged)
             data = deep_merge(data, payload)
-            data["app_version"] = self._installed_app_version()
+            data["app_version"] = self._installed_app_version(packaged)
             if persist:
                 self.save(data)
             return BrandProfile(data)
@@ -197,8 +194,8 @@ class BrandProfileManager:
             log_error(f"Nie udało się odczytać profilu marki: {path}", exc)
             return {}
 
-    def _installed_app_version(self) -> str:
-        packaged = self._read_yaml(DEFAULT_BRAND_FILE)
+    @staticmethod
+    def _installed_app_version(packaged: dict[str, Any]) -> str:
         candidate = str(packaged.get("app_version", APP_VERSION)).strip()
         return candidate if SEMVER_RE.fullmatch(candidate) else APP_VERSION
 

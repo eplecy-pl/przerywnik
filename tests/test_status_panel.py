@@ -1,5 +1,5 @@
 """Status presents current state without altering timer behavior or old choices."""
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import datetime as dt
 from copy import deepcopy
 from pathlib import Path
@@ -17,7 +17,8 @@ from breakkeeper.update_checker import UpdateInfo
 
 
 @contextmanager
-def status_app(screen=(1366, 768), scale=1, theme="Light", *, prepare_settings=True, initial_config=None):
+def status_app(screen=(1366, 768), scale=1, theme="Light", *, prepare_settings=True,
+               prepare_on_first_show=False, initial_config=None):
     """Real UI and stores on a private profile; no runtime services or network."""
     with tempfile.TemporaryDirectory(prefix="status-panel-") as directory:
         profile = Path(directory)
@@ -29,7 +30,9 @@ def status_app(screen=(1366, 768), scale=1, theme="Light", *, prepare_settings=T
         callback_errors = []
         ctk.set_widget_scaling(scale)
         ctk.set_window_scaling(scale)
-        with mock.patch.object(ui, "USER_DATA_DIR", profile), \
+        startup = (nullcontext() if prepare_on_first_show else
+                   mock.patch.object(ui.BreakEnforcerApp, "_prepare_initial_panel"))
+        with startup, mock.patch.object(ui, "USER_DATA_DIR", profile), \
                 mock.patch.object(ui, "ConfigManager", return_value=manager), \
                 mock.patch.object(ui, "StatsStore", side_effect=lambda **kw: StatsStore(profile / "stats.json", **kw)), \
                 mock.patch.object(ctk.CTk, "winfo_screenwidth", return_value=screen[0]), \

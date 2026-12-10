@@ -1184,6 +1184,18 @@ class BreakKeeperCoreTests(unittest.TestCase):
         self.assertEqual(config["appearance"]["app_theme"], "light")
         self.assertFalse(config["onboarding"]["completed"])
 
+    def test_normalized_profile_loads_without_rewriting_config_or_brand(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            for manager in (ConfigManager(Path(tmp) / "config.yaml"),
+                            BrandProfileManager(Path(tmp) / "brand.yaml")):
+                with self.subTest(manager=type(manager).__name__):
+                    manager.load()
+                    persisted = manager.user_file.read_bytes()
+                    with mock.patch.object(manager, "save", wraps=manager.save) as save:
+                        manager.load()
+                    save.assert_not_called()
+                    self.assertEqual(manager.user_file.read_bytes(), persisted)
+
     def test_existing_config_migrates_without_reopening_onboarding(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             user_file = Path(tmp) / "config.yaml"

@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from copy import deepcopy
 import socket
 import time
+import tkinter as tk
 from unittest import TestCase, mock
 from tkinter import font as tkfont
 
@@ -13,6 +14,7 @@ from breakkeeper.config import validate_config
 from breakkeeper.stats_store import DEFAULT_STATS
 from breakkeeper.stats_summary import current_period_keys
 from breakkeeper.ui import BreakEnforcerApp, achievement_condition_text
+from breakkeeper.ui_palette import SettingsText
 from breakkeeper import window_placement as placement
 
 OVERVIEW_LABELS = ("stats_tagline_lbl", "week_summary_lbl", "level_summary_lbl",
@@ -20,6 +22,7 @@ OVERVIEW_LABELS = ("stats_tagline_lbl", "week_summary_lbl", "level_summary_lbl",
 COLLECTION_LABELS = ("stats_tagline_lbl", "collection_counts_lbl")
 SHARE_STATUS = "Obrazek zapisany i skopiowany bezpośrednio do schowka!"
 SCREENS = (((800, 600), 1, (760, 520)), ((800, 600), 2, (760, 520)),
+           ((1366, 768), 1.5, (1326, 688)),
            ((1366, 768), 2, (1326, 688)))
 
 
@@ -165,18 +168,35 @@ class StatsTextLayoutTests(TestCase):
                 with stats_app(screen, scale, size, theme) as (app, raw, config, forbidden):
                     before_config = deepcopy(config)
                     self.assertFalse(app.more_numbers_frame.winfo_manager(), "Extra numbers start collapsed")
-                    cards = dict(app.stat_card_widgets)
+                    cards = app.stats_grid.values
                     self.assertEqual(tuple(cards), ("today_breaks", "today_minutes", "week_breaks",
                                                    "week_minutes", "break_day_streak", "best_break_day_streak"))
-                    for index, card in enumerate(cards.values()):
-                        self.assertEqual(int(card.grid_info()["row"]), index // app._stats_columns)
-                        self.assertEqual(int(card.grid_info()["column"]), index % app._stats_columns)
+                    self.assertEqual(app.stats_grid._columns, app._stats_columns)
+                    self.assertEqual(len(app.stats_grid._entries), 6)
+                    alternate = "Dark" if theme == "Light" else "Light"
+                    ctk.set_appearance_mode(alternate)
+                    settle(app.root)
+                    expected_surface = "#222a33" if alternate == "Dark" else "#ffffff"
+                    self.assertEqual(app.stats_grid._cards_canvas.cget("bg"), expected_surface)
+                    for _, title, _, value, _ in app.stats_grid._entries:
+                        self.assertEqual(title.cget("bg"), expected_surface)
+                        self.assertEqual(value.cget("bg"), expected_surface)
+                    for label in (app.week_summary_lbl, app.level_summary_lbl, app.stats_insight_lbl):
+                        self.assertEqual(tk.Frame.cget(label, "bg"), expected_surface)
+                        self.assertEqual(label._label.cget("bg"), expected_surface)
+                    for row in app.nearest_goals_frame.winfo_children():
+                        for label in row.winfo_children():
+                            if isinstance(label, SettingsText):
+                                self.assertEqual(tk.Frame.cget(label, "bg"), expected_surface)
+                                self.assertEqual(label._label.cget("bg"), expected_surface)
+                    ctk.set_appearance_mode(theme)
+                    settle(app.root)
                     overview_children = app.stats_overview.pack_slaves()
                     self.assertLess(overview_children.index(app.stats_grid), overview_children.index(app.more_numbers_button))
                     self.assertLess(overview_children.index(app.more_numbers_button), overview_children.index(app.stats_summary_frame))
                     self.assertLess(overview_children.index(app.stats_summary_frame), overview_children.index(app.nearest_goals_frame))
                     for key in ("break_day_streak", "best_break_day_streak"):
-                        self.assertIs(app.stat_labels[key].master, cards[key])
+                        self.assertIs(app.stat_labels[key], cards[key])
                     self.assertFalse(app.more_numbers_frame.winfo_children())
                     for full in (False, True):
                         raw.clear()
@@ -188,6 +208,13 @@ class StatsTextLayoutTests(TestCase):
                         config["gamification"]["points_enabled"] = True
                         app._refresh_stats_labels()
                         settle(app.root)
+                        for background, title, _, value, _ in app.stats_grid._entries:
+                            points = app.stats_grid._cards_canvas.coords(background)
+                            self.assertAlmostEqual(float(app.stats_grid._cards_canvas.itemcget(background, "width")), scale)
+                            card_width = max(points[::2]) - min(points[::2])
+                            for label in (title, value):
+                                self.assertLessEqual(label.winfo_reqwidth() + 24 * scale,
+                                                     card_width + 1, (label.cget("text"), card_width))
                         inset = app.stats_summary_frame.cget("border_width") * scale
                         level_frame = app.gamification_frame
                         self.assertGreaterEqual(level_frame.winfo_x(), inset)
