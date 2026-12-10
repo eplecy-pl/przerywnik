@@ -98,7 +98,8 @@ class NamedProfileUITests(unittest.TestCase):
                   "break_time_seconds": 60, "notifications_mode": "auto"}
         initial = {"work_time_minutes": 17, "break_time_minutes": 1,
                    "break_time_seconds": 60,
-                   "presets": {"active": "custom", "custom": rhythm}}
+                   "presets": {"active": "custom", "custom": rhythm,
+                               "named_profiles_version": 1}}
         with status_app(initial_config=initial) as app:
             self.assertEqual(app.profile_name_var.get(), "")
             app.protected_apps_draft_var.set(

@@ -1838,6 +1838,9 @@ class BreakKeeperCoreTests(unittest.TestCase):
             def __init__(self) -> None:
                 self.text = ""
 
+            def winfo_exists(self) -> bool:
+                return True
+
             def config(self, **kwargs) -> None:
                 self.text = kwargs.get("text", self.text)
 
@@ -1877,6 +1880,9 @@ class BreakKeeperCoreTests(unittest.TestCase):
         class FakeLabel:
             def __init__(self) -> None:
                 self.text = ""
+
+            def winfo_exists(self) -> bool:
+                return True
 
             def configure(self, **kwargs) -> None:
                 self.text = kwargs.get("text", self.text)

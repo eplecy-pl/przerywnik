@@ -23,6 +23,20 @@ from breakkeeper.ui import BreakEnforcerApp
 
 
 class UiResilienceTests(unittest.TestCase):
+    def test_partial_privacy_panel_refresh_skips_missing_feedback_button(self):
+        app = BreakEnforcerApp.__new__(BreakEnforcerApp)
+        app.telemetry = mock.Mock()
+        app.telemetry.summary.return_value = {
+            "enabled": False, "status": "ok", "deletion_pending": False, "lost_days": 0,
+        }
+        app.telemetry_status_lbl = mock.Mock()
+
+        app._refresh_telemetry_status()
+
+        app.telemetry_status_lbl.configure.assert_called_once_with(
+            text="Wyłączone. Przerywnik nie wysyła podsumowań użycia."
+        )
+
     def test_unverified_deletion_explains_missing_confirmation_instead_of_offline_success(self):
         app = BreakEnforcerApp.__new__(BreakEnforcerApp)
         app.telemetry = mock.Mock()

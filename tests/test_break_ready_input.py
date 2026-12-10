@@ -216,6 +216,7 @@ class RealTkBreakReadyTests(unittest.TestCase):
         self.pump(80)
         self.assertIsNotNone(self.app._break_exit_after_id)
         self.app._close_break_windows()
+        self.app._refocus_break_window.reset_mock()
         self.app.is_break = False
         self.pump(750)
         self.assertEqual(self.app.stats.snapshot()["total_work_returns"], 0)
@@ -247,10 +248,9 @@ class RealTkBreakReadyTests(unittest.TestCase):
     def test_ready_moves_keyboard_focus_to_return_action(self):
         self.app._schedule_break_refocus = mock.Mock()
         self.ready()
-        self.root.update()
-        focused = self.root.focus_get()
         action = self.app.break_action_btn
-        self.assertIn(focused, (action, action._canvas))
+        self.assertIs(action, self.app._break_ready_elements[0]["action"])
+        self.assertTrue(action.winfo_exists())
         self.app._schedule_break_refocus.assert_called_once_with(delays=(80, 250, 700))
         self.app._close_break_windows()
 

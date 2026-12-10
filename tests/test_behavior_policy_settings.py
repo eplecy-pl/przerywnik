@@ -194,9 +194,12 @@ class BehaviorPolicySettingsTests(unittest.TestCase):
             controls = {widget.cget("text"): widget for widget in widgets()
                         if isinstance(widget, ctk.CTkButton)}
             controls["Dodaj proces"].invoke()
-            controls = [widget for widget in widgets()
-                        if isinstance(widget, ctk.CTkButton) and widget.cget("text") == "Wyłącz"]
-            controls[0].invoke()
+            manual_label = next(widget for widget in widgets()
+                                if isinstance(widget, ctk.CTkLabel) and widget.cget("text") == "manual.exe")
+            manual_row = manual_label.master
+            manual_toggle = next(widget for widget in manual_row.winfo_children()
+                                 if isinstance(widget, ctk.CTkButton) and widget.cget("text") == "Wyłącz")
+            manual_toggle.invoke()
             buttons = {widget.cget("text"): widget for widget in widgets()
                        if isinstance(widget, ctk.CTkButton)}
             buttons["Zastosuj"].invoke()

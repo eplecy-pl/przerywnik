@@ -2901,7 +2901,12 @@ class BreakEnforcerApp:
         if getattr(self, "_telemetry_status_text", None) != text:
             self.telemetry_status_lbl.configure(text=text)
             self._telemetry_status_text = text
-        self.telemetry_feedback_btn.configure(state="normal" if summary["enabled"] else "disabled")
+        feedback_button = getattr(self, "telemetry_feedback_btn", None)
+        try:
+            if feedback_button is not None and feedback_button.winfo_exists():
+                feedback_button.configure(state="normal" if summary["enabled"] else "disabled")
+        except tk.TclError:
+            pass
 
     def show_telemetry_preview(self) -> None:
         dialog = ctk.CTkToplevel(self.root)
