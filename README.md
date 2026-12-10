@@ -2,7 +2,7 @@
 
 Przerywnik przypomina o regularnych przerwach od komputera. Działa w zasobniku Windows. Pozwala dobrać rytm pracy, odroczyć przerwę i chronić wybrane aplikacje, gdy są na pierwszym planie. Ustawienia i statystyki zapisuje lokalnie.
 
-[Strona Przerywnika](https://eplecy.pl/przerywnik/) · [Instrukcja użytkownika](docs/INSTRUKCJA-UZYTKOWNIKA.md) · [Zgłoszenia bezpieczeństwa](SECURITY.md)
+[Pobieranie i zmiany w wydaniach](https://github.com/eplecy-pl/przerywnik/releases) · [Strona Przerywnika](https://eplecy.pl/przerywnik/) · [Instrukcja użytkownika](docs/INSTRUKCJA-UZYTKOWNIKA.md) · [Zgłoszenia bezpieczeństwa](SECURITY.md)
 
 Kod jest na licencji [GNU GPL-3.0-only](LICENSE.txt). [Zasady marki](TRADEMARKS.md) opisują używanie nazwy i znaków w dystrybucjach. [Noty zewnętrznych komponentów](THIRD_PARTY_NOTICES.md) wymieniają ich licencje.
 

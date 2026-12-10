@@ -1,14 +1,16 @@
 # Przerywnik - instrukcja użytkownika
 
-Ta instrukcja opisuje Przerywnik 1.1.1. Wersję i tryb działania sprawdzisz, klikając nazwę **Przerywnik** w nagłówku albo w **Ustawienia → Zaawansowane → O aplikacji**. W tym samym oknie **Napisz do nas** otwiera stronę kontaktową eplecy.
+Ta instrukcja opisuje Przerywnik 1.2.0. Wersję i tryb działania sprawdzisz, klikając nazwę **Przerywnik** w nagłówku albo w **Ustawienia → Zaawansowane → O aplikacji**. W tym samym oknie **Napisz do nas** otwiera stronę kontaktową eplecy.
 
-## Zmiany przygotowywane w 1.2.0
+## Nowe w 1.2.0
 
 Podczas pierwszego uruchomienia wybierzesz jasny albo ciemny wygląd. Wybrany wygląd stosuje się do panelu i domyślnego ekranu przerwy; własne tło pozostaje dostępne w ustawieniach wyglądu.
 
-W **Ustawienia → Podstawowe** możesz włączyć **Dyskretny licznik przerwy bez blokowania pracy**. Małe okno nie przechwytuje myszy ani klawiatury, a przerwa kończy się automatycznie po odliczeniu. Aby odłożyć ją wcześniej, wybierz **Odłóż przerwę** w menu ikony aplikacji w zasobniku Windows. Jeśli system nie pozwoli przygotować dyskretnego okna, aplikacja wróci do zwykłego ekranu przerwy.
+W **Ustawienia → Najważniejsze** możesz włączyć **Dyskretny licznik przerwy bez blokowania pracy**. Małe okno przepuszcza mysz i klawiaturę, a przerwa kończy się automatycznie po odliczeniu. Aby odłożyć ją wcześniej, wybierz **Odłóż przerwę** w menu ikony aplikacji w zasobniku Windows. Jeśli system nie pozwoli wyświetlić licznika, przerwa nadal zakończy się automatycznie.
 
-Po pięciu ukończonych przerwach w statystykach może pojawić się zaproszenie do przyznania gwiazdki na GitHubie lub pobrania ściągawki. Wybierz **Ukryj**, aby je zamknąć. Dostępność tych zmian zależy od ukończenia wydania 1.2.0.
+Po pięciu ukończonych przerwach w statystykach może pojawić się zaproszenie do przyznania gwiazdki na GitHubie lub pobrania ściągawki. Wybierz **Ukryj**, aby zamknąć je na stałe.
+
+Klasyczna przerwa na przykładowych zrzutach z wersji 1.0.8. [Odliczanie](assets/przerywnik-ekran-przerwy-odliczanie-00-56.png) · [Koniec przerwy](assets/przerywnik-ekran-przerwy-zakonczona.png)
 
 ## Nowe w 1.0.8
 
