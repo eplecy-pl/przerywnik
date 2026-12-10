@@ -521,7 +521,6 @@ end;
 function TelemetryChoice(): String;
 begin
   if PendingTelemetryChoice <> '' then Result := PendingTelemetryChoice
-  else if FreshProfileCandidate then Result := 'off'
   else Result := 'keep';
 end;
 

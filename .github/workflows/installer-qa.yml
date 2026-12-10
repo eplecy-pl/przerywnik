@@ -86,6 +86,14 @@ jobs:
             if (-not (Test-Path -LiteralPath $uninstaller -PathType Leaf)) { throw 'Uninstaller is missing.' }
             $installedVersion = (Get-Item -LiteralPath $exe).VersionInfo.ProductVersion
             if ($installedVersion.Trim() -ne $version) { throw "Installed EXE version '$installedVersion' does not match tag version '$version'." }
+            if ([version]$version -ge [version]'1.2.1') {
+              foreach ($name in @('telemetry.json', 'telemetry.json.consent')) {
+                if (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA "eplecy\Przerywnik\$name")) {
+                  throw "Fresh setup unexpectedly created $name."
+                }
+              }
+              Write-Host 'Fresh setup left no diagnostics state or consent marker.'
+            }
             $smoke = Start-Process -FilePath $exe -ArgumentList '--smoke-test' -WorkingDirectory $installDir -PassThru
             if (-not $smoke.WaitForExit(90000)) { Stop-Process -Id $smoke.Id -Force; throw 'Smoke test timed out.' }
             if ($smoke.ExitCode -ne 0) { throw "Smoke test failed: $($smoke.ExitCode)." }
