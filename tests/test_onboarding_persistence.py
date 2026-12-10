@@ -35,7 +35,7 @@ class OnboardingPersistenceTests(unittest.TestCase):
         for name, value in {
             "selected_preset": "pomodoro", "tone_mode": "humorous",
             "points_enabled": False, "update_checks": False,
-            "autorun": True, "start_timer_on_launch": True,
+            "autorun": True, "start_timer_on_launch": True, "theme": "light",
         }.items():
             setattr(wizard, name + "_var", SimpleNamespace(get=lambda value=value: value))
         wizard._persist_pending_state = MethodType(FirstRunWizard._persist_pending_state, wizard)

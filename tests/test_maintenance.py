@@ -759,13 +759,23 @@ class MaintenanceTests(unittest.TestCase):
             _classify_win32_lock_open_error(lock_path, 5)
 
     def test_probe_maps_win32_access_denied_from_createfile_to_filesystem_status(self) -> None:
+        from breakkeeper import maintenance
+
         _directory, paths = self.paths(profile_name="win32-access-denied-probe")
         paths.data_dir.mkdir(parents=True)
         (paths.data_dir / "app.lock").touch()
         create_file = mock.Mock(return_value=ctypes.c_void_p(-1).value)
         fake_kernel32 = SimpleNamespace(CreateFileW=create_file)
-        with mock.patch("breakkeeper.maintenance.ctypes.WinDLL", return_value=fake_kernel32), \
-                mock.patch("breakkeeper.maintenance.ctypes.get_last_error", return_value=5):
+        open_probe = maintenance._open_lock_probe_stream
+
+        def denied_at_probe(path):
+            # Keep real path/profile validation intact. Replace CreateFile only
+            # at the precise lock-open boundary whose error is being tested.
+            with mock.patch("breakkeeper.maintenance.ctypes.WinDLL", return_value=fake_kernel32), \
+                    mock.patch("breakkeeper.maintenance.ctypes.get_last_error", return_value=5):
+                return open_probe(path)
+
+        with mock.patch.object(maintenance, "_open_lock_probe_stream", side_effect=denied_at_probe):
             self.assertEqual(
                 run_cli(["probe"], install_dir=paths.install_dir,
                         local_appdata=paths.data_dir.parent.parent),
