@@ -212,11 +212,11 @@ class RuntimeContinuityTests(unittest.TestCase):
             clock[0] += 8 * 3600
             app._runtime_continuity.notify("resume")
             app._tick()
-            with mock.patch("breakkeeper.ui.get_idle_seconds", return_value=8 * 3600):
+            with mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=8 * 3600):
                 app._tick()
             self.assertEqual(app._afk_start_time, clock[0])
             clock[0] += 1
-            with mock.patch("breakkeeper.ui.get_idle_seconds", return_value=0):
+            with mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=0):
                 app._tick()
             self.assertEqual(app.stats.snapshot()["natural_breaks_completed"], 0)
             self.assertGreaterEqual(app.timer_engine.remaining_seconds(), 1799)
@@ -258,7 +258,7 @@ class RuntimeContinuityTests(unittest.TestCase):
             app.config["behavior"].update(afk_enabled=True, flow_detection_enabled=True)
             app.trigger_break = mock.Mock()
             clock[0] += 21
-            with mock.patch("breakkeeper.ui.get_idle_seconds", return_value=None):
+            with mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=None):
                 app._tick()
             app.trigger_break.assert_called_once()
             self.assertEqual(app.timer_engine.flow_accumulated_seconds, 0)
@@ -268,16 +268,16 @@ class RuntimeContinuityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             app, clock = self.runtime(directory)
             app._sleep_clock_monitor = SleepClockMonitor()
-            with mock.patch("breakkeeper.ui.get_resume_clocks", return_value=(1000, 900)), \
-                    mock.patch("breakkeeper.ui.get_idle_seconds", return_value=10):
+            with mock.patch("breakkeeper.timer_controller.get_resume_clocks", return_value=(1000, 900)), \
+                    mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=10):
                 app._tick()
             clock[0] += 3600
-            with mock.patch("breakkeeper.ui.get_resume_clocks", return_value=(4600, 901)), \
-                    mock.patch("breakkeeper.ui.get_idle_seconds", return_value=3610):
+            with mock.patch("breakkeeper.timer_controller.get_resume_clocks", return_value=(4600, 901)), \
+                    mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=3610):
                 app._tick()
             self.assertFalse(app.is_break)
-            with mock.patch("breakkeeper.ui.get_resume_clocks", return_value=(4601, 902)), \
-                    mock.patch("breakkeeper.ui.get_idle_seconds", return_value=0):
+            with mock.patch("breakkeeper.timer_controller.get_resume_clocks", return_value=(4601, 902)), \
+                    mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=0):
                 app._tick()
             self.assertEqual(app.timer_engine.remaining_seconds(), 1800)
             self.assertEqual(app.stats.snapshot()["total_breaks_completed"], 0)
@@ -309,13 +309,14 @@ class RuntimeContinuityTests(unittest.TestCase):
             try:
                 with mock.patch("breakkeeper.ui.tk.Toplevel.__init__", new=hidden_toplevel), \
                         mock.patch("breakkeeper.ui.apply_window_icon"), \
-                        mock.patch("breakkeeper.ui.get_safe_monitors", return_value=[
+                        mock.patch("breakkeeper.break_view.get_safe_monitors", return_value=[
                             SimpleNamespace(x=0, y=0, width=800, height=600)]):
                     foreign = tk.Toplevel(root)
                     foreign_after = foreign.after(10000, lambda: None)
                     initial_callbacks = set(root.tk.splitlist(root.tk.call("after", "info")))
-                    app.show_notification(30)
-                    app.show_notification_custom("Przerwa za 30 sekund. Zapisz swoją pracę.")
+                    with mock.patch("breakkeeper.win_utils.get_idle_seconds", return_value=0), mock.patch.object(app, "_break_protection", return_value=None):
+                        app.show_notification(30)
+                        app.show_notification_custom("Przerwa za 30 sekund. Zapisz swoją pracę.")
                     overlays = list(app.overlay_windows)
                     overlay_callbacks = set(root.tk.splitlist(root.tk.call("after", "info"))) - initial_callbacks
                     self.assertEqual(len(overlays), len(placement.get_work_areas()))

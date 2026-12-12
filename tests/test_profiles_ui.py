@@ -72,7 +72,7 @@ class ProfilePolicyTests(unittest.TestCase):
                 app.timer_engine.start_work(3600)
                 app.work_time_left = 3600
                 now[0] += 3600
-                with mock.patch("breakkeeper.ui.get_idle_seconds", return_value=idle), mock.patch("breakkeeper.ui.is_foreground_window_fullscreen", return_value=True), mock.patch("breakkeeper.ui.get_safe_monitors", return_value=[]):
+                with mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=idle), mock.patch("breakkeeper.timer_controller.is_foreground_window_fullscreen", return_value=True), mock.patch("breakkeeper.break_view.get_safe_monitors", return_value=[]):
                     app._tick()
                 self.assertEqual(app.timer_engine.state, TimerState.BREAK_ACTIVE)
                 self.assertEqual(app.break_time_left, 300)
@@ -99,31 +99,31 @@ class ProfilePolicyTests(unittest.TestCase):
                 if scenario == "flow":
                     for elapsed in (3597, 1, 1):
                         now[0] += elapsed
-                        with mock.patch("breakkeeper.ui.get_idle_seconds", return_value=IdleSeconds(0, round(now[0] * 1000))), mock.patch(
-                            "breakkeeper.ui.is_foreground_window_fullscreen", return_value=False
+                        with mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=IdleSeconds(0, round(now[0] * 1000))), mock.patch(
+                            "breakkeeper.timer_controller.is_foreground_window_fullscreen", return_value=False
                         ):
                             app._tick()
                     now[0] += 1
                 else:
                     now[0] += 3600
                 idle = 600 if scenario == "afk" else IdleSeconds(0, round(now[0] * 1000))
-                with mock.patch("breakkeeper.ui.get_idle_seconds", return_value=idle), mock.patch(
-                    "breakkeeper.ui.is_foreground_window_fullscreen", return_value=scenario == "fullscreen"
+                with mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=idle), mock.patch(
+                    "breakkeeper.timer_controller.is_foreground_window_fullscreen", return_value=scenario == "fullscreen"
                 ):
                     app._tick()
                 self.assertFalse(app.is_break)
                 self.assertEqual(app.stats.snapshot()["total_breaks_started"], 0)
                 if scenario == "afk":
                     self.assertEqual(app.timer_engine.state, TimerState.AFK_PAUSED)
-                    with mock.patch("breakkeeper.ui.get_idle_seconds", return_value=0):
+                    with mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=0):
                         app._tick()
                     self.assertEqual(app.timer_engine.state, TimerState.WORKING)
                     self.assertEqual(app.stats.snapshot()["natural_breaks_completed"], 1)
                     self.assertEqual(app.work_time_left, 3600)
                 elif scenario == "fullscreen":
                     self.assertEqual(app.timer_engine.state, TimerState.FULLSCREEN_PAUSED)
-                    with mock.patch("breakkeeper.ui.get_idle_seconds", return_value=0), mock.patch(
-                        "breakkeeper.ui.is_foreground_window_fullscreen", return_value=False
+                    with mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=0), mock.patch(
+                        "breakkeeper.timer_controller.is_foreground_window_fullscreen", return_value=False
                     ):
                         app._tick()
                     self.assertEqual(app.timer_engine.state, TimerState.WORKING)
@@ -145,18 +145,18 @@ class ProfilePolicyTests(unittest.TestCase):
                     app.timer_engine.start_work(3600)
                     app.work_time_left = 3600
                     now[0] += 3600
-                    with mock.patch("breakkeeper.ui.get_idle_seconds", return_value=0), mock.patch("breakkeeper.ui.is_foreground_window_fullscreen", return_value=True):
+                    with mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=0), mock.patch("breakkeeper.timer_controller.is_foreground_window_fullscreen", return_value=True):
                         app._tick()
                     self.assertEqual(app.timer_engine.state, TimerState.FULLSCREEN_PAUSED)
                     away = 298 if mode == "short" else 600
                     now[0] += away
-                    with mock.patch("breakkeeper.ui.get_idle_seconds", return_value=away), mock.patch("breakkeeper.ui.is_foreground_window_fullscreen", return_value=True):
+                    with mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=away), mock.patch("breakkeeper.timer_controller.is_foreground_window_fullscreen", return_value=True):
                         app._tick()
                         start = app._afk_start_time
                         now[0] += 1
                         app._tick()
                         self.assertEqual(app._afk_start_time, start)
-                    with mock.patch("breakkeeper.ui.get_idle_seconds", return_value=0), mock.patch("breakkeeper.ui.is_foreground_window_fullscreen", return_value=fullscreen_on_return):
+                    with mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=0), mock.patch("breakkeeper.timer_controller.is_foreground_window_fullscreen", return_value=fullscreen_on_return):
                         app._tick()
                         self.assertEqual(app.stats.snapshot()["natural_breaks_completed"], int(mode == "credit"))
                         if mode == "credit":
@@ -177,9 +177,9 @@ class ProfilePolicyTests(unittest.TestCase):
             app.timer_engine.start_work(300)
             app._status_snoozed = app._fixed_snooze = True
             now[0] += 600
-            with mock.patch("breakkeeper.ui.get_idle_seconds", return_value=600):
+            with mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=600):
                 app._tick()
-            with mock.patch("breakkeeper.ui.get_idle_seconds", return_value=0):
+            with mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=0):
                 app._tick()
                 self.assertFalse(app._status_snoozed)
                 self.assertFalse(app._fixed_snooze)

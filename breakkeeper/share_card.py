@@ -11,7 +11,7 @@ from .app_paths import SHARE_DIR
 from .brand_profile import BrandProfile
 from .content_loader import read_content_json
 from .logging_utils import log_error
-from .polish_inflection import polish_plural
+from .polish_inflection import polish_plural, rest_duration
 
 
 def _font(size: int, bold: bool = False) -> ImageFont.ImageFont:
@@ -41,15 +41,15 @@ def _week_stats(stats: dict) -> tuple[int, int]:
     date = dt.datetime.now().date()
     week_key = stats.get("_share_week_key") or f"{date.isocalendar().year}-W{date.isocalendar().week:02d}"
     week = stats.get("weekly", {}).get(week_key, {})
-    return _count(week.get("breaks_completed")), _count(week.get("minutes"))
+    return _count(week.get("breaks_completed")), _count(week.get("seconds", _count(week.get("minutes")) * 60))
 
 
 def _values(stats: dict) -> dict:
-    weekly, minutes = _week_stats(stats)
+    weekly, seconds = _week_stats(stats)
     streak = _count(stats.get("break_day_streak", stats.get("current_streak", 0)))
     total = _count(stats.get("total_breaks_completed"))
     return {
-        "weekly": weekly, "minutes": minutes, "streak": streak, "total": total,
+        "weekly": weekly, "minutes": seconds // 60, "duration": rest_duration(seconds), "streak": streak, "total": total,
         "weekly_breaks": polish_plural(weekly, "przerwa", "przerwy", "przerw"),
         "days_noun": polish_plural(streak, "dzień", "dni", "dni"),
         "breaks_noun": polish_plural(total, "przerwa", "przerwy", "przerw"),

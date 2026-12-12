@@ -8,7 +8,7 @@ import sys
 
 def _package_version() -> str:
     if not getattr(sys, "frozen", False):
-        return "1.0.8"
+        return "1.3.0"
     path = Path(sys._MEIPASS) / "build_version.json"
     with path.open("rb") as handle:
         raw = handle.read(1025)

@@ -40,29 +40,29 @@ class AfkDefaultTests(unittest.TestCase):
             setattr(app, method, mock.Mock())
         return app
 
-    def test_new_and_missing_configuration_default_to_ten_but_saved_five_survives(self):
+    def test_new_and_missing_configuration_default_to_seven_but_saved_five_survives(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
-            self.assertEqual(DEFAULT_CONFIG["behavior"]["afk_threshold_minutes"], 10)
-            self.assertEqual(ConfigManager(base / "new" / "config.yaml").load()["behavior"]["afk_threshold_minutes"], 10)
+            self.assertEqual(DEFAULT_CONFIG["behavior"]["afk_threshold_minutes"], 7)
+            self.assertEqual(ConfigManager(base / "new" / "config.yaml").load()["behavior"]["afk_threshold_minutes"], 7)
 
             missing = ConfigManager(base / "missing" / "config.yaml")
             missing.save({"behavior": {"afk_enabled": True}})
-            self.assertEqual(missing.load()["behavior"]["afk_threshold_minutes"], 10)
+            self.assertEqual(missing.load()["behavior"]["afk_threshold_minutes"], 7)
 
             explicit = ConfigManager(base / "explicit" / "config.yaml")
             explicit.save({"behavior": {"afk_enabled": True, "afk_threshold_minutes": 5}})
             self.assertEqual(explicit.load()["behavior"]["afk_threshold_minutes"], 5)
 
-    def test_actual_afk_pause_boundary_is_599_then_600_seconds_by_saved_setting(self):
+    def test_actual_afk_pause_boundary_is_419_then_420_seconds_by_saved_setting(self):
         with tempfile.TemporaryDirectory() as tmp:
             now = [0.0]
             config = self.config_at(Path(tmp) / "profile.yaml")
             app = self.app_at(Path(tmp) / "stats.json", now, config)
             app.timer_engine.start_work(1800)
-            self.assertFalse(app._handle_afk_state(idle_seconds=599))
+            self.assertFalse(app._handle_afk_state(idle_seconds=419))
             self.assertEqual(app.timer_engine.state, TimerState.WORKING)
-            self.assertTrue(app._handle_afk_state(idle_seconds=600))
+            self.assertTrue(app._handle_afk_state(idle_seconds=420))
             self.assertEqual(app.timer_engine.state, TimerState.AFK_PAUSED)
 
     def test_saved_five_minute_threshold_keeps_300_second_boundary(self):
@@ -84,7 +84,7 @@ class AfkDefaultTests(unittest.TestCase):
             app.timer_engine.start_work(1800)
             self.assertTrue(app._handle_afk_state(idle_seconds=600))
             now[0] += 600
-            with mock.patch("breakkeeper.ui.get_idle_seconds", return_value=0):
+            with mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=0):
                 self.assertTrue(app._handle_afk_state())
                 self.assertFalse(app._handle_afk_state())
             self.assertEqual(app.timer_engine.state, TimerState.WORKING)
@@ -101,7 +101,7 @@ class AfkDefaultTests(unittest.TestCase):
             self.assertTrue(app._handle_afk_state(idle_seconds=600))
             remaining_at_pause = app.timer_engine.remaining_seconds()
             now[0] += 600
-            with mock.patch("breakkeeper.ui.get_idle_seconds", return_value=0):
+            with mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=0):
                 self.assertFalse(app._handle_afk_state())
             self.assertEqual(app.timer_engine.state, TimerState.WORKING)
             self.assertEqual(app.timer_engine.remaining_seconds(), remaining_at_pause)

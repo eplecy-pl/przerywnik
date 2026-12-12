@@ -68,7 +68,7 @@ class StatusPanelTests(unittest.TestCase):
             app.start_timer(show_choice_dialog=False)
             self.assertEqual(app.status_greeting_lbl.cget("text"), "Miłej pracy. O przerwie przypomnę.")
             app._set_status_feedback(text="Nie udało się zapisać profilu.", error=True)
-            next_version = ".".join((*APP_VERSION.split(".")[:2], str(int(APP_VERSION.split(".")[2]) + 1)))
+            next_version = ".".join((*APP_VERSION.split(".")[:2], str(int(APP_VERSION.split("-")[0].split(".")[2]) + 1)))
             info = UpdateInfo(next_version, "stable", "recommended", "", "", "https://eplecy.pl/setup.exe", "a" * 64, "0.0.0")
             app._show_update_available(info)
             update_text = app.update_lbl.cget("text")
@@ -95,7 +95,7 @@ class StatusPanelTests(unittest.TestCase):
             self.assertEqual(app.update_lbl.cget("text"), update_text)
             self.assertTrue(app.update_lbl.winfo_manager())
             self.assertEqual(app.force_break_btn.cget("text"), "Zrób przerwę teraz")
-            self.assertEqual(app.stop_btn.cget("text"), "Zakończ blok pracy")
+            self.assertEqual(app.stop_btn.cget("text"), "Zatrzymaj i wyzeruj licznik")
 
     def test_pending_milestone_reveals_its_title_and_body_before_acknowledgement(self):
         from test_settings_viewport import settle, rectangle, visible_rectangle
@@ -122,7 +122,7 @@ class StatusPanelTests(unittest.TestCase):
                 row = app._achievement_rows[milestone.id]
                 title, body = row._milestone_detail_widgets
                 self.assertIn(milestone.title, title.cget("text"))
-                self.assertEqual(body.cget("text"), milestone.body)
+                self.assertEqual(body.cget("text"), "Pierwszy odpoczynek za Tobą. Trwał 2 min.")
                 for widget in (title, body):
                     self.assertEqual(visible_rectangle(widget), rectangle(widget))
                 self.assertIn(milestone.id, app.stats.snapshot()["milestone_ids_shown"])
@@ -235,6 +235,28 @@ class StatusPanelTests(unittest.TestCase):
             self.assertFalse(hasattr(app, "profile_policy_lbl"))
             self.assertFalse(hasattr(app, "milestone_lbl"))
 
+    def test_empty_status_balances_room_and_keeps_actions_in_view(self):
+        from test_settings_viewport import settle, rectangle, visible_rectangle
+
+        with status_app(prepare_on_first_show=True) as app:
+            app.root.geometry("660x820")
+            settle(app.root)
+            canvas = app.status_scroll._parent_canvas
+            def margins():
+                return (rectangle(app.status_greeting_lbl)[1] - rectangle(canvas)[1],
+                        rectangle(canvas)[3] - rectangle(app._status_preset_row)[3])
+            top, bottom = margins()
+            if canvas.winfo_height() >= 560:
+                self.assertGreater(top, bottom * .5)
+            self.assertEqual(visible_rectangle(app.start_btn), rectangle(app.start_btn))
+            app._tab_button_intent(app.tabview, "Status")
+            settle(app.root)
+            self.assertEqual(margins(), (top, bottom))
+            app.start_timer(show_choice_dialog=False)
+            settle(app.root)
+            self.assertEqual(visible_rectangle(app.force_break_btn), rectangle(app.force_break_btn))
+            self.assertLessEqual(margins()[0], top)
+
     def test_empty_notices_take_no_label_space(self):
         with status_app() as app:
             self.assertFalse(app.status_lbl.winfo_manager())
@@ -249,7 +271,7 @@ class StatusPanelTests(unittest.TestCase):
 
     def test_brand_refresh_does_not_hide_an_available_update(self):
         with status_app() as app:
-            next_version = ".".join((*APP_VERSION.split(".")[:2], str(int(APP_VERSION.split(".")[2]) + 1)))
+            next_version = ".".join((*APP_VERSION.split(".")[:2], str(int(APP_VERSION.split("-")[0].split(".")[2]) + 1)))
             info = UpdateInfo(next_version, "stable", "recommended", "", "", "https://eplecy.pl/setup.exe", "a" * 64, "0.0.0")
             app._show_update_available(info)
             message = app.update_lbl.cget("text")

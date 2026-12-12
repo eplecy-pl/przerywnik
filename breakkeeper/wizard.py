@@ -10,8 +10,9 @@ import customtkinter as ctk
 from tkinter import messagebox
 
 from .app_icon import apply_window_icon
+from .reminders import ReminderEditor, format_times, parse_times
 from .presets import PRESETS, PRESET_LABELS, apply_preset as set_preset
-from .ui_palette import COLORS, enable_keyboard_navigation
+from .ui_palette import COLORS, enable_keyboard_navigation, hide_unused_scrollbar
 from . import window_placement as placement
 
 
@@ -63,7 +64,7 @@ class FirstRunWizard(ctk.CTkToplevel):
 
         # State
         onboarding = self.app.config.get("onboarding", {})
-        self._last_step = 3
+        self._last_step = 2
         self.step = max(1, min(self._last_step, int(onboarding.get("current_step", 1))))
         autorun = self.app.config.get("autorun", {})
         content = self.app.config.get("content", {})
@@ -74,6 +75,9 @@ class FirstRunWizard(ctk.CTkToplevel):
         )
         custom = self.app.config.get("presets", {}).get("custom", {})
         self.custom_work_minutes_var = ctk.StringVar(value=str(custom.get("work_time_minutes", 30)))
+        self.reminder_work = ctk.StringVar(value=str(self.app.config["work_time_minutes"]))
+        self.reminder_times = ctk.StringVar(value=format_times(self.app.config["notifications_seconds_before"]))
+        self.custom_work_minutes_var.trace_add("write", self._sync_reminder_work)
         self.custom_break_minutes_var = ctk.StringVar(value=str(custom.get("break_time_minutes", 2)))
         self.tone_mode_var = ctk.StringVar(value=str(onboarding.get("pending_tone_mode", content.get("tone_mode", "balanced"))))
         self.points_enabled_var = ctk.BooleanVar(
@@ -93,13 +97,14 @@ class FirstRunWizard(ctk.CTkToplevel):
 
         # Reserve the footer before allocating the scrollable content.
         self.footer = ctk.CTkFrame(self, fg_color="transparent")
-        self.footer.pack(side="bottom", fill="x", padx=16, pady=12)
-        self.back_button = ctk.CTkButton(self.footer, text="Wstecz", width=110, command=self.prev_step)
-        self.back_button.pack(side="left")
-        self.next_button = ctk.CTkButton(self.footer, text="Dalej", width=180, command=self.next_step)
+        self.footer.pack(side="bottom", fill="x", padx=24, pady=14)
+        self.back_button = ctk.CTkButton(self.footer, text="Wstecz", fg_color="transparent", text_color=COLORS["muted"], hover_color=COLORS["background"], width=74, command=self.prev_step)
+        self.progress = ctk.CTkLabel(self.footer, text="", text_color=COLORS["muted"])
+        self.next_button = ctk.CTkButton(self.footer, text="Dalej", width=174, height=36, command=self.next_step)
         self.next_button.pack(side="right")
         self.container = ctk.CTkScrollableFrame(self, fg_color=COLORS["surface"])
-        self.container.pack(fill="both", expand=True, padx=16, pady=(12, 0))
+        hide_unused_scrollbar(self.container)
+        self.container.pack(fill="both", expand=True, padx=24, pady=(16, 0))
         self._wrap_pending = False
         self._wrap_after_id = None
         self.container.bind("<Configure>", self._wrap_content, add="+")
@@ -162,15 +167,22 @@ class FirstRunWizard(ctk.CTkToplevel):
 
     def show_step(self) -> None:
         self.clear_container()
-        self.back_button.configure(state="disabled" if self.step == 1 else "normal")
+        if self.step == 1:
+            self.back_button.pack_forget()
+            self.progress.pack(side="left", padx=4)
+        else:
+            self.back_button.pack(side="left")
+            self.progress.pack_forget()
+            if self.winfo_width() > 400 * ctk.ScalingTracker.get_widget_scaling(self):
+                self.progress.pack(side="left", padx=10)
+        self.progress.configure(text=f"Krok {self.step} z {self._last_step}")
         final = self.step == self._last_step
-        self.next_button.configure(text="Zatwierdź i Uruchom" if final else "Dalej", command=self.finish if final else self.next_step)
+        self.next_button.configure(text="Rozpocznij pracę" if final else "Dalej", command=self.finish if final else self.next_step)
         if self.step == 1:
             self.step_1_preset()
-        elif self.step == 2:
-            self.step_2_tone()
-        elif self.step == 3:
-            self.step_3_autorun()
+        else:
+            self.step_2_background()
+        self.container._parent_canvas.yview_moveto(0)
         self._queue_wrap()
         enable_keyboard_navigation(self)
 
@@ -221,14 +233,13 @@ class FirstRunWizard(ctk.CTkToplevel):
                         widget.configure(wraplength=width, justify="left")
                 elif isinstance(widget, (ctk.CTkCheckBox, ctk.CTkRadioButton)):
                     widget._text_label.configure(wraplength=max(80, parent.winfo_width() - int(52 * ctk.ScalingTracker.get_widget_scaling(self))), justify="left")
-                elif isinstance(widget, ctk.CTkFrame):
+                elif isinstance(widget, ctk.CTkFrame) and not isinstance(widget, ReminderEditor):
                     visit(widget)
         visit(self.container)
 
-    def _choice_row(self, parent, variable, code: str, title: str, description: str,
-                    command=None) -> None:
+    def _choice_row(self, parent, variable, code: str, title: str, command=None) -> None:
         row = ctk.CTkFrame(parent, fg_color="transparent")
-        row.pack(fill="x", pady=(0, 14))
+        row.pack(fill="x", pady=(0, 9))
         row.grid_columnconfigure(1, weight=1)
         row.bind("<Configure>", self._wrap_content, add="+")
         radio = ctk.CTkRadioButton(
@@ -237,37 +248,45 @@ class FirstRunWizard(ctk.CTkToplevel):
             command=command,
         )
         radio.grid(row=0, column=0, padx=(0, 10))
-        heading = ctk.CTkLabel(row, text=title, font=("Segoe UI", 13, "bold"),
+        heading = ctk.CTkLabel(row, text=title, font=("Segoe UI", 15),
                                justify="left", anchor="w", wraplength=420)
         heading.grid(row=0, column=1, sticky="ew")
         # A cell can be reallocated without resizing the complete row.
         heading.bind("<Configure>", self._wrap_content, add="+")
         heading.bind("<Button-1>", lambda _event: radio.invoke())
-        ctk.CTkLabel(row, text=description, font=("Segoe UI", 11),
-                     text_color=COLORS["muted"], wraplength=420,
-                     justify="left", anchor="w").grid(row=1, column=1, sticky="ew", pady=(2, 0))
+
+    @staticmethod
+    def _rhythm_label(code, preset):
+        name = {"domyslny": "Na start", "bhp_60_5": "BHP", "20-20-20": "Reguła 20-20-20"}.get(
+            code, preset.label.split(" (")[0])
+        pause = f"{preset.break_seconds // 60} min" if preset.break_seconds % 60 == 0 else f"{preset.break_seconds} s"
+        return f"{preset.work_minutes} min pracy i {pause} przerwy   ·   {name}"
 
     def step_1_preset(self) -> None:
-        ctk.CTkLabel(self.container, text="Witaj w Przerywniku od eplecy.pl!", font=("Segoe UI", 20, "bold")).pack(pady=(0, 6))
-        ctk.CTkLabel(
-            self.container,
-            text="Zadbaj o swoje zdrowie i kręgosłup podczas pracy przy biurku. Wybierz swój profil timera na start:",
-            font=("Segoe UI", 12),
-            text_color=COLORS["muted"],
-            wraplength=460,
-        ).pack(pady=(0, 18))
-
+        ctk.CTkLabel(self.container, text="Wybierz rytm pracy",
+                     font=("Segoe UI", 21, "bold"), anchor="w").pack(fill="x", pady=(10, 16))
         presets_frame = ctk.CTkFrame(self.container, fg_color="transparent")
-        presets_frame.pack(fill="x", pady=10)
-
+        presets_frame.pack(fill="x")
         for code, preset in PRESETS.items():
-            self._choice_row(presets_frame, self.selected_preset_var, code, preset.label,
-                             preset.description, self._toggle_custom_rhythm_fields)
+            self._choice_row(presets_frame, self.selected_preset_var, code, self._rhythm_label(code, preset),
+                             self._toggle_custom_rhythm_fields)
         self._choice_row(presets_frame, self.selected_preset_var, "custom", "Własny rytm",
-                         "Ustaw całkowite minuty pracy i przerwy.", self._toggle_custom_rhythm_fields)
+                         self._toggle_custom_rhythm_fields)
         self.custom_rhythm_frame = ctk.CTkFrame(presets_frame, fg_color="transparent")
-        self.custom_rhythm_frame.pack(fill="x", padx=(34, 0), pady=(0, 12))
-        self._show_custom_rhythm_fields(self.selected_preset_var.get() == "custom")
+        self.custom_rhythm_frame.configure(height=1)
+        self._toggle_custom_rhythm_fields()
+        ReminderEditor(self.container, self.reminder_times, self.reminder_work, compact=True).pack(fill="x", pady=6)
+        ctk.CTkLabel(self.container, text="Przesuń w prawo, żeby dostawać więcej przypomnień.",
+                     text_color=COLORS["muted"], anchor="w").pack(fill="x")
+
+    def _sync_reminder_work(self, *_):
+        preset = PRESETS.get(self.selected_preset_var.get())
+        minutes = str(preset.work_minutes) if preset else self.custom_work_minutes_var.get()
+        self.reminder_work.set(minutes)
+        # Do not throw away the user's choices while they are still typing.
+        if preset:
+            values = [int(x) for x in self.reminder_times.get().split(",") if x.strip().isdigit()]
+            self.reminder_times.set(format_times([v for v in values if v < int(minutes) * 60]))
 
     @staticmethod
     def _integer_entry(parent, variable):
@@ -276,6 +295,7 @@ class FirstRunWizard(ctk.CTkToplevel):
                             validatecommand=(validate, "%P"))
 
     def _toggle_custom_rhythm_fields(self) -> None:
+        self._sync_reminder_work()
         self._show_custom_rhythm_fields(self.selected_preset_var.get() == "custom")
 
     def _show_custom_rhythm_fields(self, visible: bool) -> None:
@@ -284,104 +304,78 @@ class FirstRunWizard(ctk.CTkToplevel):
         for widget in self.custom_rhythm_frame.winfo_children():
             widget.destroy()
         if not visible:
+            self.custom_rhythm_frame.pack_forget()
             return
+        self.custom_rhythm_frame.pack(fill="x", padx=(24, 0), pady=(0, 6))
         ctk.CTkLabel(self.custom_rhythm_frame, text="Praca (min)").grid(row=0, column=0, sticky="w", padx=(0, 8))
         self._integer_entry(self.custom_rhythm_frame, self.custom_work_minutes_var).grid(row=0, column=1, sticky="w", padx=(0, 18))
         ctk.CTkLabel(self.custom_rhythm_frame, text="Przerwa (min)").grid(row=0, column=2, sticky="w", padx=(0, 8))
         self._integer_entry(self.custom_rhythm_frame, self.custom_break_minutes_var).grid(row=0, column=3, sticky="w")
 
-    def step_2_tone(self) -> None:
-        ctk.CTkLabel(self.container, text="Statystyki i osiągnięcia", font=("Segoe UI", 20, "bold")).pack(pady=(0, 6))
-        ctk.CTkLabel(
-            self.container,
-            text="Zdecyduj, czy chcesz widzieć punkty za regularne przerwy.",
-            font=("Segoe UI", 12),
-            text_color=COLORS["muted"],
-            wraplength=460,
-        ).pack(pady=(0, 18))
-
-        ctk.CTkCheckBox(
-            self.container,
-            text="Pokazuj punkty i poziomy rytmu",
-            variable=self.points_enabled_var,
-            font=("Segoe UI", 13, "bold"),
-            hover_color=self.primary_color,
-            fg_color=self.primary_color,
-        ).pack(anchor="w", fill="x", pady=(12, 4))
-        ctk.CTkLabel(
-            self.container,
-            text="Możesz wyłączyć punktację. Statystyki, historia, osiągnięcia i karty wyniku nadal będą działać.",
-            font=("Segoe UI", 11),
-            text_color=COLORS["muted"],
-            wraplength=440,
-            justify="left",
-        ).pack(anchor="w", pady=(0, 10), padx=28)
-
-        ctk.CTkLabel(self.container, text="Wygląd aplikacji", font=("Segoe UI", 17, "bold")).pack(anchor="w", pady=(14, 8))
-        for value, label in (("light", "Jasny"), ("dark", "Ciemny")):
-            ctk.CTkRadioButton(self.container, text=label, variable=self.theme_var, value=value,
-                               command=lambda: ctk.set_appearance_mode(self.theme_var.get())).pack(anchor="w", pady=4)
-
-    def step_3_autorun(self) -> None:
-        ctk.CTkLabel(self.container, text="Automatyczne uruchamianie", font=("Segoe UI", 20, "bold")).pack(pady=(0, 6))
-        ctk.CTkLabel(
-            self.container,
-            text="Aby Przerywnik był skuteczny, powinien działać w tle od momentu włączenia komputera. Aplikacja nie wymaga uprawnień administratora.",
-            font=("Segoe UI", 12),
-            text_color=COLORS["muted"],
-            wraplength=460,
-        ).pack(pady=(0, 20))
-
-        if getattr(self.app, "_package_update_status", "unpackaged") != "unpackaged":
-            ctk.CTkButton(self.container, text="Otwórz autostart Windows",
-                          command=self.app.enable_autorun).pack(anchor="w", pady=10)
-        elif self.app.config.get("onboarding", {}).get("installer_choices_applied", False):
-            ctk.CTkLabel(self.container, text="Zachowujemy wybór autostartu z instalatora. Zmienisz go później w ustawieniach aplikacji.",
-                        wraplength=440, justify="left").pack(anchor="w", pady=(0, 14))
-        else:
-            ctk.CTkCheckBox(self.container, text="Uruchamiaj Przerywnika razem z Windowsem", variable=self.autorun_var,
-                            font=("Segoe UI", 13, "bold"), hover_color=self.primary_color, fg_color=self.primary_color).pack(anchor="w", pady=10)
-            ctk.CTkLabel(self.container, text="Dodamy aplikację do autostartu użytkownika. Możesz to wyłączyć w każdej chwili.",
-                        font=("Segoe UI", 11), text_color=COLORS["muted"], wraplength=440, justify="left").pack(anchor="w", pady=(0, 10), padx=28)
-
-        cb2 = ctk.CTkCheckBox(
-            self.container,
-            text="Po uruchomieniu komputera od razu pilnuj przerw",
-            variable=self.start_timer_on_launch_var,
-            font=("Segoe UI", 13, "bold"),
-            hover_color=self.primary_color,
-            fg_color=self.primary_color
-        )
-        cb2.pack(anchor="w", pady=10)
-        ctk.CTkLabel(
-            self.container,
-            text="Timer wystartuje automatycznie po uruchomieniu komputera bez potrzeby ręcznego klikania START.",
-            font=("Segoe UI", 11),
-            text_color=COLORS["muted"],
-            wraplength=440,
-            justify="left"
-        ).pack(anchor="w", pady=(0, 10), padx=28)
-
-        ctk.CTkCheckBox(
-            self.container,
-            text="Automatycznie sprawdzaj dostępność nowych wersji",
-            variable=self.update_checks_var,
-            font=("Segoe UI", 13, "bold"),
-            hover_color=self.primary_color,
-            fg_color=self.primary_color,
-        ).pack(anchor="w", pady=10)
-        ctk.CTkLabel(
-            self.container,
-            text="Przerywnik okresowo zapyta eplecy.pl tylko o numer dostępnej wersji. Ustawienie możesz później zmienić.",
-            font=("Segoe UI", 11),
-            text_color=COLORS["muted"],
-            wraplength=440,
-            justify="left",
-        ).pack(anchor="w", pady=(0, 10), padx=28)
-
+    def step_2_background(self):
+        ctk.CTkLabel(self.container, text="Przerywnik w tle", anchor="w",
+                     font=("Segoe UI", 21, "bold")).pack(fill="x", pady=(10, 12))
+        packaged = getattr(self.app, "_package_update_status", "unpackaged") != "unpackaged"
+        installed = self.app.config["onboarding"].get("installer_choices_applied", False)
+        summary = ctk.CTkLabel(self.container, text="", anchor="w", justify="left", font=("Segoe UI", 15))
+        summary.pack(fill="x", pady=(0, 10))
+        if packaged:
+            ctk.CTkButton(self.container, text="Otwórz autostart Windows", fg_color=COLORS["secondary"],
+                          command=self.app.enable_autorun).pack(anchor="w", pady=6)
+        elif installed:
+            ctk.CTkLabel(self.container, text="Zachowujemy wybór autostartu z instalatora.",
+                         text_color=COLORS["muted"], anchor="w").pack(fill="x")
+        def describe():
+            enabled = self.app.config["autorun"]["enabled"] if installed else self.autorun_var.get()
+            if packaged:
+                text = "Uruchamianiem aplikacji zarządza Windows."
+            elif enabled:
+                text = "Po zalogowaniu do Windows Przerywnik uruchomi się w tle."
+            else:
+                text = "Przerywnika uruchomisz samodzielnie."
+            if enabled or packaged:
+                text += ("\nCzas pracy zacznie się liczyć automatycznie." if self.start_timer_on_launch_var.get()
+                         else "\nOdliczanie włączysz w panelu.")
+            if self.update_checks_var.get():
+                text += "\nAktualizacje sprawdzimy w Microsoft Store." if packaged else "\nAktualizacje sprawdzimy na eplecy.pl."
+            else:
+                text += "\nAutomatyczne sprawdzanie aktualizacji jest wyłączone."
+            summary.configure(text=text)
+        describe()
+        controls = ctk.CTkFrame(self.container, fg_color="transparent")
+        collapsed = "Zmień ustawienia  ▾"
+        def toggle():
+            if controls.winfo_manager():
+                controls.pack_forget()
+                button.configure(text=collapsed)
+            else:
+                controls.pack(fill="x", after=button, pady=8)
+                button.configure(text="Zwiń ustawienia  ▴")
+            self._queue_wrap()
+        button = ctk.CTkButton(self.container, text=collapsed, width=1, height=26, anchor="w",
+                               text_color=COLORS["accent_text"], fg_color="transparent",
+                               hover_color=COLORS["background"], command=toggle)
+        button.pack(anchor="w")
+        options = [("Automatycznie rozpoczynaj odliczanie", self.start_timer_on_launch_var),
+                   ("Sprawdzaj dostępność aktualizacji", self.update_checks_var)]
+        if not (installed or packaged):
+            options.insert(0, ("Uruchamiaj razem z Windowsem", self.autorun_var))
+        for caption, var in options:
+            ctk.CTkCheckBox(controls, text=caption, variable=var, command=describe).pack(fill="x", pady=6)
+        ctk.CTkLabel(self.container, text="Wygląd aplikacji", font=("Segoe UI", 16, "bold"), anchor="w").pack(fill="x", pady=(20, 6))
+        modes = {"system": "Jak w Windows", "light": "Jasny", "dark": "Ciemny"}
+        def set_theme(label):
+            mode = next(code for code, title in modes.items() if title == label)
+            self.theme_var.set(mode)
+            ctk.set_appearance_mode(mode)
+        theme = ctk.CTkOptionMenu(self.container, values=list(modes.values()), command=set_theme, width=190)
+        theme.set(modes.get(self.theme_var.get(), modes["system"]))
+        theme.pack(anchor="w", pady=(0, 16))
+        ctk.CTkLabel(self.container, text="Panel otworzysz, klikając ikonę Przerywnika obok zegara.",
+                     text_color=COLORS["muted"], anchor="w").pack(fill="x", pady=8)
 
     def next_step(self) -> None:
-        target_step = min(getattr(self, "_last_step", 4), self.step + 1)
+        target_step = min(getattr(self, "_last_step", 2), self.step + 1)
         if not self._persist_pending_state(step=target_step, apply_preset=self.step == 1):
             return
         self.step = target_step
@@ -411,6 +405,18 @@ class FirstRunWizard(ctk.CTkToplevel):
                 candidate.setdefault("presets", {}).setdefault("custom", {}).update(
                     work_time_minutes=work, break_time_minutes=pause, break_time_seconds=pause * 60)
             set_preset(candidate, preset)
+            if hasattr(self, "reminder_times"):
+                try:
+                    values = [v for v in parse_times(self.reminder_times.get(), 1441)
+                              if v < candidate["work_time_minutes"] * 60]
+                except ValueError as exc:
+                    _show_message(self, "showerror", "Przypomnienia", str(exc))
+                    return False
+                if preset == "custom":
+                    candidate["presets"]["custom"].update(notifications_mode="manual", notifications_seconds_before=values)
+                else:
+                    candidate["presets"].setdefault("reminders", {})[preset] = values
+                candidate["notifications_seconds_before"] = values
         onboarding = candidate.setdefault("onboarding", {})
         onboarding["current_step"] = self.step if step is None else step
         onboarding["pending_preset"] = self.selected_preset_var.get()
@@ -458,7 +464,7 @@ class FirstRunWizard(ctk.CTkToplevel):
         onboarding = candidate.setdefault("onboarding", {})
         onboarding["completed"] = True
         onboarding["version"] = 5
-        onboarding["current_step"] = getattr(self, "_last_step", 3)
+        onboarding["current_step"] = getattr(self, "_last_step", 2)
         onboarding["pending_preset"] = candidate.get("presets", {}).get("active", "domyslny")
         onboarding["pending_tone_mode"] = tone_mode
         onboarding["pending_points_enabled"] = points_enabled
@@ -471,14 +477,14 @@ class FirstRunWizard(ctk.CTkToplevel):
             _show_message(self, "showerror",
                 "Nie udało się zapisać wyborów",
                 "Nie udało się zapisać ustawień. Twoje wybory zostały w formularzu. "
-                "Sprawdź dostęp do folderu danych aplikacji i kliknij „Zatwierdź i Uruchom” ponownie.",
+                "Sprawdź dostęp do folderu danych aplikacji i kliknij „Rozpocznij pracę” ponownie.",
             )
             return
         self.app.config = candidate
 
         if hasattr(self.app, "_ensure_main_gui"):
             self.app._ensure_main_gui()
-        
+
         autorun_success = bool(self.app.config["autorun"].get("enabled", False))
         if getattr(self.app, "_package_update_status", "unpackaged") != "unpackaged":
             autorun_success = False  # Windows owns this setting for the Store package.

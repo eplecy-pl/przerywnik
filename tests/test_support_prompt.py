@@ -7,6 +7,10 @@ from breakkeeper.stats_store import StatsStore
 from breakkeeper.timer_engine import TimerState
 
 class SupportPromptTests(TestCase):
+    def setUp(self):
+        self.enterContext(mock.patch("breakkeeper.win_utils.get_idle_seconds", return_value=0))
+        self.enterContext(mock.patch("breakkeeper.timer_controller.is_foreground_window_fullscreen", return_value=False))
+
     def app(self, tab="Statystyki", count=5):
         app = ui.BreakEnforcerApp.__new__(ui.BreakEnforcerApp)
         app.config = validate_config({})
@@ -37,7 +41,7 @@ class SupportPromptTests(TestCase):
         return app
 
     def show(self, app):
-        with mock.patch.object(ui, "_panel_is_foreground", return_value=True), mock.patch.object(ui, "enable_keyboard_navigation"), mock.patch.object(ui.ctk, "CTkFrame") as frame, mock.patch.object(ui.ctk, "CTkLabel"), mock.patch.object(ui.ctk, "CTkButton") as button:
+        with mock.patch("breakkeeper.notice_controller._panel_is_foreground", return_value=True), mock.patch("breakkeeper.notice_controller.enable_keyboard_navigation"), mock.patch.object(ui.ctk, "CTkFrame") as frame, mock.patch.object(ui.ctk, "CTkLabel"), mock.patch.object(ui.ctk, "CTkButton") as button:
             frame.card = mock.Mock()
             frame.side_effect = [frame.card, mock.Mock()]
             app._show_eligible_support_prompt()
@@ -91,7 +95,7 @@ class SupportPromptTests(TestCase):
 
     def test_background_panel_does_not_consume_prompt(self):
         app = self.app()
-        with mock.patch.object(ui, "_panel_is_foreground", return_value=False):
+        with mock.patch("breakkeeper.notice_controller._panel_is_foreground", return_value=False):
             app._show_eligible_support_prompt()
         app.config_manager.save.assert_not_called()
 

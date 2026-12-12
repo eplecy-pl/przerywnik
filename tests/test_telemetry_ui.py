@@ -39,7 +39,7 @@ class TelemetryUiTests(unittest.TestCase):
         app.root = mock.Mock()
         return app
 
-    def test_off_has_no_id_and_user_optin_records_only_current_gui(self):
+    def test_inactive_diagnostics_do_not_collect_even_with_legacy_choice(self):
         with tempfile.TemporaryDirectory() as tmp:
             app = self.app(Path(tmp))
             app._telemetry_event('timer_started', stage='timer')
@@ -48,9 +48,7 @@ class TelemetryUiTests(unittest.TestCase):
             self.assertTrue(app.change_telemetry_choice())
             app.change_telemetry_choice()  # Repeated same choice must be idempotent.
             rows = app.telemetry.preview()['days']
-            self.assertEqual(rows[0]['c'], {'gui_opened': 1})
-            self.assertEqual(rows[0]['f'], 86)
-            self.assertEqual(rows[0]['p'], 'default')
+            self.assertEqual(rows, [])
 
     def test_preview_and_smoke_do_not_collect_and_draft_does_not_contain_consent(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -64,7 +62,7 @@ class TelemetryUiTests(unittest.TestCase):
             self.assertEqual(app.telemetry.preview()['days'], [])
             self.assertNotIn('telemetry_enabled_var', app._settings_variables())
 
-    def test_event_owners_count_return_and_stop_once(self):
+    def test_local_counters_work_without_remote_diagnostics(self):
         with tempfile.TemporaryDirectory() as tmp:
             app = self.app(Path(tmp))
             app.telemetry.set_enabled(True, explicit=True)
@@ -76,14 +74,16 @@ class TelemetryUiTests(unittest.TestCase):
             app._show_break_ready = mock.Mock()
             app._active_break_seconds = 120
             app.timer_engine.begin_break(120)
+            app.stats.mark_break_started()
             app._complete_break()
             app._complete_break()
             app.return_to_work()
             app.return_to_work()
             app.stop_timer()
             app.stop_timer()
-            counters = app.telemetry.preview()['days'][0]['c']
-            self.assertEqual(counters, {'timer_started': 1, 'break_completed': 1, 'work_return': 1, 'stop': 1})
+            self.assertEqual(app.telemetry.preview()['days'], [])
+            self.assertEqual(app.stats.snapshot()['total_breaks_completed'], 1)
+            self.assertEqual(app.stats.snapshot()['total_work_returns'], 1)
             raw = json.dumps(app.telemetry.preview())
             for secret in ('credential', 'bootstrap', 'consent_token', str(Path(tmp))):
                 self.assertNotIn(secret, raw)
@@ -99,9 +99,9 @@ class TelemetryUiTests(unittest.TestCase):
             app.start_timer = mock.Mock()
             app.start_background_services_if_allowed = mock.Mock()
             app.work_time_left = 0
-            wizard = SimpleNamespace(app=app, _last_step=3, destroy=mock.Mock())
+            wizard = SimpleNamespace(app=app, _last_step=2, destroy=mock.Mock())
             for name, value in {'autorun': True, 'start_timer_on_launch': True, 'tone_mode': 'balanced',
-                                'points_enabled': True, 'update_checks': True}.items():
+                                'points_enabled': True, 'update_checks': True, 'theme': 'system'}.items():
                 setattr(wizard, name + '_var', SimpleNamespace(get=lambda v=value: v))
             with mock.patch('breakkeeper.wizard.ctk.set_appearance_mode'):
                 FirstRunWizard.finish(wizard)

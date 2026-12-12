@@ -26,7 +26,11 @@ APP = Path(__file__).resolve().parents[1]
 PROOF = APP / ".runtime" / "update-ui-20261027"
 
 
-NEXT_VERSION = ".".join((*APP_VERSION.split(".")[:2], str(int(APP_VERSION.split(".")[2]) + 1)))
+_CURRENT_RELEASE = APP_VERSION.split("-", 1)[0].split(".")
+if "-" in APP_VERSION:
+    NEXT_VERSION = ".".join(_CURRENT_RELEASE)
+else:
+    NEXT_VERSION = ".".join((*_CURRENT_RELEASE[:2], str(int(_CURRENT_RELEASE[2]) + 1)))
 
 
 def offer(version=NEXT_VERSION):

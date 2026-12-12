@@ -74,7 +74,7 @@ def exercise_layout(output: Path | None = None) -> dict:
         checks = []
         with mock.patch.object(app, "_build_main_break_window", side_effect=safe_build), \
                 mock.patch.object(app, "_schedule_break_refocus"), \
-                mock.patch("breakkeeper.ui.get_safe_monitors", return_value=[monitor]), \
+                mock.patch("breakkeeper.break_view.get_safe_monitors", return_value=[monitor]), \
                 mock.patch.object(app.quote_repo, "next_quote", side_effect=AssertionError("preview persisted rotation")), \
                 mock.patch.object(app.quote_repo, "next_brand_nudge", side_effect=AssertionError("preview persisted material rotation")), \
                 mock.patch.object(app.quote_repo, "set_tone", side_effect=AssertionError("preview changed tone")):

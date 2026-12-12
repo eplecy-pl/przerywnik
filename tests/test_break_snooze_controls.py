@@ -24,12 +24,12 @@ def break_session(app, size=(1920, 1080)):
         window.focus_force = lambda: None
     monitor = SimpleNamespace(width=size[0], height=size[1], x=0, y=0, is_primary=True)
     with mock.patch.object(ui.tk.Toplevel, '__init__', new=safe_window), \
-            mock.patch.object(ui, 'get_safe_monitors', return_value=[monitor]), \
+            mock.patch('breakkeeper.break_view.get_safe_monitors', return_value=[monitor]), \
             mock.patch.object(app, '_schedule_break_refocus'), \
             mock.patch.object(app, '_schedule_tick'), \
             mock.patch.object(app, '_play_sound'), \
-            mock.patch.object(ui, 'get_idle_seconds', return_value=0), \
-            mock.patch.object(ui, 'is_foreground_window_fullscreen', return_value=False):
+            mock.patch('breakkeeper.timer_controller.get_idle_seconds', return_value=0), \
+            mock.patch('breakkeeper.timer_controller.is_foreground_window_fullscreen', return_value=False):
         try:
             yield monitor
         finally:

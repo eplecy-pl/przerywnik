@@ -31,6 +31,23 @@ def current_period_keys(clock: dt.datetime | None = None) -> tuple[str, str, str
     return date.isoformat(), f"{week.year}-W{week.week:02d}", date.strftime("%Y-%m")
 
 
+def last_seven_days(stats: dict[str, Any], clock: dt.datetime | None = None) -> list[dict[str, Any]]:
+    """Return seven calendar-day buckets, retaining only recorded local history."""
+    today = (clock or dt.datetime.now()).date()
+    daily = stats.get("daily", {})
+    result = []
+    for offset in range(6, -1, -1):
+        day = today - dt.timedelta(days=offset)
+        values = daily.get(day.isoformat(), {}) if isinstance(daily, dict) else {}
+        result.append({
+            "date": day,
+            "label": day.strftime("%a"),
+            "breaks": int(values.get("breaks_completed", 0)) if isinstance(values, dict) else 0,
+            "seconds": int(values.get("seconds", int(values.get("minutes", 0)) * 60)) if isinstance(values, dict) else 0,
+        })
+    return result
+
+
 def bucket(stats: dict[str, Any], name: str, key: str) -> dict[str, int]:
     raw = stats.get(name, {}).get(key, {})
     if not isinstance(raw, dict):
@@ -113,11 +130,11 @@ def dashboard_summary(
         "snooze_ratio": snoozes / started,
         "break_day_streak": int(stats.get("break_day_streak", stats.get("current_streak", 0))),
         "best_break_day_streak": int(stats.get("best_break_day_streak", stats.get("best_streak", 0))),
-        "insight": stats_insight(stats, today, week),
+        "insight": stats_insight(stats, today, week, goal),
     }
 
 
-def stats_insight(stats: dict[str, Any], today: dict[str, int], week: dict[str, int]) -> str:
+def stats_insight(stats: dict[str, Any], today: dict[str, int], week: dict[str, int], goal: int = DEFAULT_WEEKLY_BREAK_GOAL) -> str:
     streak = int(stats.get("break_day_streak", stats.get("current_streak", 0)))
     days_used = int(stats.get("days_used", 0))
     current_streak = int(stats.get("current_streak", 0))
@@ -129,7 +146,7 @@ def stats_insight(stats: dict[str, Any], today: dict[str, int], week: dict[str, 
         return "Dzisiaj deadline wygrywa kilka rund. Wystarczy jedna prawdziwa przerwa, żeby odwrócić mecz."
     if streak >= 7:
         return "Passa tygodniowa trzyma rytm. To jest ten nudny fundament, który działa."
-    if week["breaks_completed"] >= DEFAULT_WEEKLY_BREAK_GOAL:
+    if week["breaks_completed"] >= goal:
         return "Tygodniowy cel zrobiony. Teraz już tylko spokojnie utrzymuj rytm."
     if today["breaks_completed"] >= 3:
         return "Dzisiaj ciało dostało już kilka resetów. Małe, ale konkretne zwycięstwa."

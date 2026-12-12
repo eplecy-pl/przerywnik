@@ -20,7 +20,7 @@ class FlowBudgetSettingsTests(TestCase):
 
     def tick(self, app, clock, now):
         clock[0] = now
-        with mock.patch.object(ui, 'get_idle_seconds', return_value=IdleSeconds(0, round(now*1000))):
+        with mock.patch('breakkeeper.timer_controller.get_idle_seconds', return_value=IdleSeconds(0, round(now*1000))):
             app._tick()
 
     def test_default_saved_cap_and_unsaved_cap_draft_are_shared_and_validated(self):
@@ -77,7 +77,7 @@ class FlowBudgetSettingsTests(TestCase):
         with status_app(initial_config={'behavior': {'afk_enabled': False, 'presentation_mode_enabled': False,
                                                      'flow_max_postpone_total_seconds': 25}}) as app:
             clock = self.begin(app)
-            with mock.patch.object(app, '_schedule_tick'), mock.patch.object(app, 'show_notification_custom') as notice, mock.patch.object(ui, 'get_safe_monitors', return_value=[]):
+            with mock.patch.object(app, '_schedule_tick'), mock.patch.object(app, 'show_notification_custom') as notice, mock.patch('breakkeeper.break_view.get_safe_monitors', return_value=[]):
                 for now in range(1001, 1006):
                     self.tick(app, clock, now)
                 self.assertEqual(app.timer_engine.flow_accumulated_seconds, 10)

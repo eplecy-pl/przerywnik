@@ -1,6 +1,7 @@
 """Regression: small stats view must display its text within real Tk allocations."""
 from contextlib import contextmanager
 from copy import deepcopy
+import datetime as dt
 import socket
 import time
 import tkinter as tk
@@ -12,14 +13,14 @@ import customtkinter as ctk
 from breakkeeper.brand_profile import BrandProfile, DEFAULT_BRAND
 from breakkeeper.config import validate_config
 from breakkeeper.stats_store import DEFAULT_STATS
-from breakkeeper.stats_summary import current_period_keys
+from breakkeeper.stats_summary import current_period_keys, last_seven_days
 from breakkeeper.ui import BreakEnforcerApp, achievement_condition_text
 from breakkeeper.ui_palette import SettingsText
 from breakkeeper import window_placement as placement
 
-OVERVIEW_LABELS = ("stats_tagline_lbl", "week_summary_lbl", "level_summary_lbl",
+OVERVIEW_LABELS = ("stats_heading", "week_summary_lbl", "level_summary_lbl",
                    "stats_insight_lbl", "snooze_observations_lbl")
-COLLECTION_LABELS = ("stats_tagline_lbl", "collection_counts_lbl")
+COLLECTION_LABELS = ("stats_heading", "collection_counts_lbl")
 SHARE_STATUS = "Obrazek zapisany i skopiowany bezpośrednio do schowka!"
 SCREENS = (((800, 600), 1, (760, 520)), ((800, 600), 2, (760, 520)),
            ((1366, 768), 1.5, (1326, 688)),
@@ -118,6 +119,21 @@ def reveal(app, target):
 
 
 class StatsTextLayoutTests(TestCase):
+    def test_week_chart_history_uses_seven_local_calendar_days_and_keeps_gaps_empty(self):
+        clock = dt.datetime(2026, 12, 12, 12, 0)
+        stats = {"daily": {
+            "2026-12-06": {"breaks_completed": 2, "seconds": 120},
+            "2026-12-09": {"breaks_completed": 1, "seconds": 180},
+        }}
+        days = last_seven_days(stats, clock)
+        self.assertEqual(len(days), 7)
+        self.assertEqual([item["date"].isoformat() for item in days], [
+            "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09",
+            "2026-12-10", "2026-12-11", "2026-12-12",
+        ])
+        self.assertEqual([item["breaks"] for item in days], [2, 0, 0, 1, 0, 0, 0])
+        self.assertEqual([item["seconds"] for item in days], [120, 0, 0, 180, 0, 0, 0])
+
     def test_more_numbers_opens_before_week_without_changing_cards(self):
         app = BreakEnforcerApp.__new__(BreakEnforcerApp)
         app.more_numbers_frame = mock.Mock()
@@ -170,33 +186,33 @@ class StatsTextLayoutTests(TestCase):
                     self.assertFalse(app.more_numbers_frame.winfo_manager(), "Extra numbers start collapsed")
                     cards = app.stats_grid.values
                     self.assertEqual(tuple(cards), ("today_breaks", "today_minutes", "week_breaks",
-                                                   "week_minutes", "break_day_streak", "best_break_day_streak"))
+                                                   "week_minutes"))
                     self.assertEqual(app.stats_grid._columns, app._stats_columns)
-                    self.assertEqual(len(app.stats_grid._entries), 6)
+                    self.assertEqual(len(app.stats_grid._entries), 4)
+                    self.assertTrue(app.week_chart.winfo_exists())
                     alternate = "Dark" if theme == "Light" else "Light"
                     ctk.set_appearance_mode(alternate)
                     settle(app.root)
                     expected_surface = "#222a33" if alternate == "Dark" else "#ffffff"
+                    expected_tile = "#171c23" if alternate == "Dark" else "#f5f7f8"
                     self.assertEqual(app.stats_grid._cards_canvas.cget("bg"), expected_surface)
                     for _, title, _, value, _ in app.stats_grid._entries:
-                        self.assertEqual(title.cget("bg"), expected_surface)
-                        self.assertEqual(value.cget("bg"), expected_surface)
+                        self.assertEqual(title.cget("bg"), expected_tile)
+                        self.assertEqual(value.cget("bg"), expected_tile)
                     for label in (app.week_summary_lbl, app.level_summary_lbl, app.stats_insight_lbl):
                         self.assertEqual(tk.Frame.cget(label, "bg"), expected_surface)
                         self.assertEqual(label._label.cget("bg"), expected_surface)
                     for row in app.nearest_goals_frame.winfo_children():
                         for label in row.winfo_children():
                             if isinstance(label, SettingsText):
-                                self.assertEqual(tk.Frame.cget(label, "bg"), expected_surface)
-                                self.assertEqual(label._label.cget("bg"), expected_surface)
+                                self.assertEqual(tk.Frame.cget(label, "bg"), expected_tile)
+                                self.assertEqual(label._label.cget("bg"), expected_tile)
                     ctk.set_appearance_mode(theme)
                     settle(app.root)
                     overview_children = app.stats_overview.pack_slaves()
                     self.assertLess(overview_children.index(app.stats_grid), overview_children.index(app.more_numbers_button))
                     self.assertLess(overview_children.index(app.more_numbers_button), overview_children.index(app.stats_summary_frame))
                     self.assertLess(overview_children.index(app.stats_summary_frame), overview_children.index(app.nearest_goals_frame))
-                    for key in ("break_day_streak", "best_break_day_streak"):
-                        self.assertIs(app.stat_labels[key], cards[key])
                     self.assertFalse(app.more_numbers_frame.winfo_children())
                     for full in (False, True):
                         raw.clear()

@@ -1,10 +1,12 @@
 # Przerywnik
 
+**Version 1.3.0** adds clickable update and achievement notifications, a seven-day chart and a simpler first run.
+
 Przerywnik is a free Windows app that reminds you to take regular breaks from your computer. It runs in the system tray, lets you choose a work and break rhythm, postpone a break, and protect selected applications while they are in the foreground. Settings and statistics are stored locally. The app interface is currently in Polish.
 
 [Polski](README.md) · [Website](https://eplecy.pl/przerywnik/) · [User guide in Polish](docs/INSTRUKCJA-UZYTKOWNIKA.md) · [Security](SECURITY.md)
 
-The optional full-screen break in 1.2.1 covers the monitors while the active app keeps focus, mouse and keyboard input. Press **Ctrl+Alt+Shift+F11** to postpone the break and uncover the desktop. Setup offers light and dark themes. The app can show a one-time GitHub star invitation in Statistics after five completed breaks and a separate checklist and newsletter invitation in Status after ten. [Downloads and release notes](https://github.com/eplecy-pl/przerywnik/releases)
+With the optional full-screen overlay, input still reaches the underlying application. Press **Ctrl+Alt+Shift+F11** to postpone this break. The app follows the system theme by default. Choose light or dark in Settings. [Downloads and release notes](https://github.com/eplecy-pl/przerywnik/releases)
 
 Examples of a full-screen break from version 1.0.8. [Countdown](docs/assets/przerywnik-ekran-przerwy-odliczanie-00-56.png) · [End of break](docs/assets/przerywnik-ekran-przerwy-zakonczona.png)
 

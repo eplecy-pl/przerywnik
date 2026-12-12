@@ -92,7 +92,7 @@ class Settings106Tests(unittest.TestCase):
                 before = app.config_manager.user_file.read_bytes()
                 self.assertEqual(app._settings_candidate()["snooze_long_seconds"], seconds)
                 app.preview_state_var.set("W trakcie")
-                with mock.patch.object(ui, "get_safe_monitors", return_value=[]):
+                with mock.patch("breakkeeper.break_view.get_safe_monitors", return_value=[]):
                     app.trigger_test_break()
                 self.assertEqual(app._preview_config["snooze_long_seconds"], seconds)
                 app._finish_preview()
@@ -142,10 +142,11 @@ class Settings106Tests(unittest.TestCase):
             try:
                 for child in wizard.container.winfo_children():
                     child.destroy()
-                wizard.step_2_tone()
+                wizard.step_2_background()
                 labels = [str(widget.cget("text")) for widget in descendants(wizard.container)
                           if isinstance(widget, (ctk.CTkLabel, ctk.CTkRadioButton))]
-                self.assertIn("Statystyki i osiągnięcia", labels)
+                self.assertIn("Przerywnik w tle", labels)
+                self.assertNotIn("Statystyki i osiągnięcia", labels)
                 self.assertNotIn("Jak ma mówić Przerywnik?", labels)
                 self.assertNotIn("Z humorem", labels)
                 self.assertNotIn("Spokojnie i rzeczowo", labels)

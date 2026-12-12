@@ -1,5 +1,7 @@
 # Przerywnik
 
+**Wersja 1.3.0** · [Nowe funkcje i ustawienia](docs/ZMIANY-UZYTKOWNIKA.md)
+
 Przerywnik przypomina o regularnych przerwach od komputera. Działa w zasobniku Windows. Pozwala dobrać rytm pracy, odroczyć przerwę i chronić wybrane aplikacje, gdy są na pierwszym planie. Ustawienia i statystyki zapisuje lokalnie.
 
 [Pobieranie i zmiany w wydaniach](https://github.com/eplecy-pl/przerywnik/releases) · [Strona Przerywnika](https://eplecy.pl/przerywnik/) · [Instrukcja użytkownika](docs/INSTRUKCJA-UZYTKOWNIKA.md) · [Zgłoszenia bezpieczeństwa](SECURITY.md)

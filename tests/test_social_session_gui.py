@@ -45,8 +45,8 @@ class ShareSessionGuiTests(unittest.TestCase):
 
         try:
             with tempfile.TemporaryDirectory() as folder, \
-                 mock.patch("breakkeeper.ui.SHARE_DIR", Path(folder)), \
-                 mock.patch("breakkeeper.ui.log_error"):
+                 mock.patch("breakkeeper.share_view.SHARE_DIR", Path(folder)), \
+                 mock.patch("breakkeeper.share_view.log_error"):
                 app._start_share_prepare()
                 wait_ready()
                 app.stats.mark_share_exported.assert_not_called()
@@ -62,7 +62,7 @@ class ShareSessionGuiTests(unittest.TestCase):
                 with mock.patch.object(root, "clipboard_clear"), mock.patch.object(root, "clipboard_append") as copy:
                     self.assertTrue(app._copy_share_text())
                     copy.assert_called_once_with(current)
-                with mock.patch("breakkeeper.ui.copy_image_to_clipboard", return_value=True) as image_copy:
+                with mock.patch("breakkeeper.share_view.copy_image_to_clipboard", return_value=True) as image_copy:
                     app._queue_share_action(app._copy_share_image)
                     wait_ready()
                     path = app._share_image_path
@@ -70,21 +70,23 @@ class ShareSessionGuiTests(unittest.TestCase):
                     image_copy.assert_called_once_with(path, owner_hwnd=root.winfo_id())
                     self.assertEqual(app.stats.mark_share_exported.call_count, 1)
                     self.assertEqual(current, app.share_textbox.get("1.0", "end-1c"))
-                with mock.patch("breakkeeper.ui.copy_image_to_clipboard", return_value=False):
+                with mock.patch("breakkeeper.share_view.copy_image_to_clipboard", return_value=False):
                     app._queue_share_action(app._copy_share_image)
                     self.assertIn("Nie udało się", app.share_status_lbl.cget("text"))
-                with mock.patch("breakkeeper.ui.filedialog.asksaveasfilename", return_value=str(Path(folder) / "out.png")), \
-                     mock.patch("breakkeeper.ui.shutil.copyfile", side_effect=OSError("test")):
+                with mock.patch("breakkeeper.share_view.filedialog.asksaveasfilename", return_value=str(Path(folder) / "out.png")), \
+                     mock.patch("breakkeeper.share_view.shutil.copyfile", side_effect=OSError("test")):
                     app._queue_share_action(app._save_share_image)
                     self.assertIn("Nie udało się", app.share_status_lbl.cget("text"))
                 self.assertEqual(digest, hashlib.sha256(path.read_bytes()).digest())
                 app.stats.mark_share_exported.side_effect = OSError("counter")
                 stats["total_breaks_completed"] = 5
-                with mock.patch("breakkeeper.ui.copy_image_to_clipboard", return_value=True) as image_copy:
+                with mock.patch("breakkeeper.share_view.copy_image_to_clipboard", return_value=True) as image_copy:
                     app._queue_share_action(app._copy_share_image)
                     wait_ready()
                     image_copy.assert_called_once()
                     self.assertIn("licznik", app.share_status_lbl.cget("text"))
                     self.assertTrue(app._share_image_path.is_file())
         finally:
+            for job in root.tk.call("after", "info"):
+                root.tk.call("after", "cancel", job)
             root.destroy()

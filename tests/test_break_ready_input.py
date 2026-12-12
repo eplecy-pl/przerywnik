@@ -251,7 +251,7 @@ class RealTkBreakReadyTests(unittest.TestCase):
         action = self.app.break_action_btn
         self.assertIs(action, self.app._break_ready_elements[0]["action"])
         self.assertTrue(action.winfo_exists())
-        self.app._schedule_break_refocus.assert_called_once_with(delays=(80, 250, 700))
+        self.app._schedule_break_refocus.assert_called_once_with(delays=(250, 900))
         self.app._close_break_windows()
 
     def test_auto_close_still_returns_immediately_and_cancels_refocus(self):

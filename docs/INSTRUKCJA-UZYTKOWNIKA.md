@@ -1,5 +1,59 @@
 # Przerywnik - instrukcja użytkownika
 
+<a id="lokalna-wersja-13"></a>
+
+## Wersja 1.3
+
+Ta część dotyczy wersji 1.3.0 dla Windows. Jeśli korzystasz z wersji 1.2.1, przejdź do [instrukcji wersji 1.2.1](#wydanie-121). Numer odczytasz w prawym górnym rogu panelu. Kliknięcie nazwy Przerywnik otwiera informacje o programie i kontakt.
+
+### Zacznij pracę
+
+Wybierz rytm, np. 30 min pracy i 2 min przerwy. Pod suwakiem zobaczysz, ile czasu przed przerwą pojawi się każde przypomnienie. Skrajna lewa pozycja wyłącza przypomnienia. Dwa domyślne komunikaty pojawiają się na 2 min i na 30 s przed przerwą. Im dalej w prawo, tym wcześniej pojawi się pierwsza zapowiedź.
+
+Kliknij **Dalej**. Zobaczysz podsumowanie pracy w tle. Kliknij **Zmień ustawienia**, żeby rozwinąć opcje dostępne dla Twojej instalacji. **Zwiń ustawienia** ukrywa je i zachowuje wybór. W wersji ze Store autostartem zarządza Windows. Przy instalacji z pliku program uwzględnia wcześniejszy wybór w instalatorze. Uruchomienie programu z systemem i rozpoczęcie odliczania to osobne ustawienia. Wybierz wygląd lub zostaw **Jak w Windows**. Kliknij **Rozpocznij pracę**.
+
+Jeśli panel zniknął, znajdziesz go przy zegarze Windows, czasem pod strzałką ukrytych ikon. **Pokaż panel** przywraca ostatnią zakładkę. **Wstrzymaj pracę** zachowuje pozostały czas. **Kontynuuj pracę** wznawia licznik. **Zatrzymaj i wyzeruj licznik** pozwala później wystartować od pełnego bloku. **Zamknij aplikację** w menu zasobnika kończy program po potwierdzeniu.
+
+### Gdzie czego szukać
+
+Na szerokim panelu wybierz sekcję po lewej. Gdy brakuje miejsca, lista znajduje się nad formularzem.
+
+| Ustawienia | Co możesz zmienić |
+|---|---|
+| Rytm pracy | Wybierz gotowy profil lub **Własny**. Wpisz nazwę i całkowite minuty pracy oraz przerwy. **Zapisz rytm** zapisuje profil. **Anuluj** przywraca poprzedni wybór. Przy nazwanym profilu możesz zapisać kopię albo usunąć profil. Tutaj zmienisz również krótkie i długie odroczenie oraz zachowanie po ręcznym starcie. |
+| Powiadomienia | Przesuń suwak, zmień minuty i sekundy w poszczególnych wierszach albo dodaj lub usuń przypomnienie. Wybierz różne czasy krótsze niż blok pracy. Ustaw dźwięk, czas wyświetlania, rodzaje dymków, prośby o wsparcie i cel tygodnia. |
+| Ekran przerwy | Wybierz sposób działania, tło, licznik, elementy marki i podpowiedzi. **Podgląd przerwy** pokazuje bieżący wybór przez maksymalnie 10 sekund bez zapisywania ustawień i zaliczania przerwy. |
+| Automatyka | Zmień próg bezczynności, zaliczanie odpoczynku, zachowanie po odblokowaniu, limit Flow i dodatkowe przypomnienia dla oczu. |
+| Chronione aplikacje | Włącz ochronę prezentacji. Dodaj proces z listy albo nazwę EXE. Prawy przycisk pozwala zmieniać stan wpisu. Ochrona dotyczy okna na pierwszym planie. |
+| Wygląd | Wybierz motyw systemowy, jasny lub ciemny. Powiększ panel do 110%, 120% lub 130%. Tutaj znajdziesz również język i widoczność punktów. |
+| Uruchamianie | Ustaw start z systemem, rozpoczęcie odliczania i działanie przycisku X. Domyślnie X chowa panel do zasobnika. |
+| Aktualizacje | Włącz lub wyłącz sprawdzanie wersji i osobno dymek o aktualizacji. Skorzystaj z przycisku dla swojej instalacji. |
+| Prywatność | Odbierz checklistę lub zaznacz jej odbiór. Wybierz rodzaje materiałów, pobieranie treści i częstotliwość. Sprawdź informacje o danych, usuń wcześniej wysłane dane lub otwórz lokalny dziennik. |
+
+**Zapisz zmiany** uaktywnia się po zmianie ustawień. Możesz przejść między sekcjami bez zapisywania. Przy wychodzeniu z Ustawień wybierz **Zapisz**, **Odrzuć** lub **Zostań**. Jeśli wrócisz do poprzednich wartości, zapis nie będzie potrzebny.
+
+### Wybierz sposób przerwy
+
+- **Klasyczna przerwa** zasłania monitory. Spacja zmienia myśl, a Esc podczas odliczania odracza przerwę. Gdy zobaczysz „Wracam do pracy”, kliknij przycisk lub naciśnij i zwolnij Enter, Spację albo Esc. Domyślnie kolejny blok zaczyna się po tej decyzji.
+- **Dyskretny licznik** pokazuje czas w rogu i pozwala używać komputera. Przerwę odłożysz z zasobnika.
+- **Pełny ekran bez blokowania** zasłania obraz, ale kliknięcia i pisanie trafiają do programu pod spodem. Jeśli chcesz zobaczyć pulpit, odłóż przerwę przez **Ctrl+Alt+Shift+F11**. W obu trybach bez blokowania odliczanie kończy przerwę automatycznie.
+
+### Co oznaczają dymki
+
+Dymki przy zegarze można zamknąć krzyżykiem. Kliknij dymek odznaki, żeby zobaczyć ją w Statystykach. Wyłączenie tych powiadomień nie usuwa osiągnięć. Podsumowanie tygodnia i przypomnienie o długiej pauzie można włączyć dodatkowo. Komunikaty czekają podczas przerwy, prezentacji, ochrony aplikacji i nieobecności. Po klasycznej przerwie wracają dopiero po potwierdzeniu powrotu.
+
+Aktualizacja może przypomnieć o sobie raz dziennie. Po zniknięciu dymka poszukaj kropki przy wersji, polecenia w zasobniku lub sekcji **Aktualizacje**. Wersja ze Store otworzy Microsoft Store. Dla instalacji spoza Store przycisk **Aktualizuj** w dymku może rozpocząć pobieranie sprawdzonej wersji. Przed ponownym uruchomieniem zapisz swoją pracę. Jeśli program zaproponuje instalator ze strony, postępuj według komunikatu.
+
+### Zobacz wyniki
+
+W **Statystyki → Przegląd** porównaj dzisiejszy odpoczynek z bieżącym tygodniem. Po czterech przerwach po 20 sekund zobaczysz 1 min 20 s. Każda ukończona przerwa liczy się do celu, również ta krótsza od minuty. W **Osiągnięciach** sprawdź zdobyte odznaki i najbliższe cele. W **Udostępnij** przygotujesz tekst i obraz. Publikację wykonujesz w wybranym serwisie. **Już udostępnione** wyłącza kolejne zaproszenia do podzielenia się wynikiem na tym urządzeniu.
+
+---
+
+## Wydanie 1.2.1
+
+Poniższe nazwy kart i przycisków dotyczą wcześniejszego interfejsu.
+
 Ta instrukcja opisuje Przerywnik 1.2.1. Wersję i tryb działania sprawdzisz, klikając nazwę **Przerywnik** w nagłówku albo w **Ustawienia → Zaawansowane → O aplikacji**. W tym samym oknie **Napisz do nas** otwiera stronę kontaktową eplecy.
 
 ## Sposób wyświetlania przerwy

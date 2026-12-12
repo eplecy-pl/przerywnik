@@ -41,10 +41,22 @@ class TrayStatePolicyTests(unittest.TestCase):
         self.assertEqual(self.menu_labels(app), ["Pokaż panel", "|", "Rozpocznij pracę", "|", "Zamknij aplikację"])
         self.assertTrue(all(item.enabled and item.action is not None for item in menu.items if isinstance(item, native_tray.MenuItem)))
 
+    def test_available_update_is_a_persistent_tray_action(self):
+        app = self.app(TimerState.STOPPED)
+        app._package_update_status = "packaged"
+        app._store_update_available = True
+        app._publish_tray_snapshot()
+        self.assertIn("Dostępna aktualizacja · Otwórz", self.menu_labels(app))
+        app._open_store = Mock()
+        key, commands = app._tray_menu_spec
+        callback = next(command for _label, command in commands if command == "update")
+        app._dispatch_tray_command(key, callback)
+        app._open_store.assert_called_once()
+
     def test_work_has_one_live_countdown_and_four_actions_without_worked_counter(self):
         app = self.app(TimerState.WORKING)
         menu = app._build_tray_menu()
-        self.assertEqual(self.menu_labels(app), ["Pokaż panel", "|", "Zrób przerwę teraz", "Wstrzymaj pracę", "Zakończ blok pracy", "Do przerwy: 02:05", "|", "Zamknij aplikację"])
+        self.assertEqual(self.menu_labels(app), ["Pokaż panel", "|", "Zrób przerwę teraz", "Wstrzymaj pracę", "Zatrzymaj i wyzeruj licznik", "Do przerwy: 02:05", "|", "Zamknij aplikację"])
         self.assertEqual(sum(not item.enabled for item in menu.items if isinstance(item, native_tray.MenuItem)), 1)
         app.work_time_left = 124
         app._publish_tray_snapshot()
@@ -65,19 +77,19 @@ class TrayStatePolicyTests(unittest.TestCase):
         self.assertIn("02:04", menu.items[5].label())
         self.set_state(app, TimerState.MANUAL_PAUSED)
         app._set_tray_title(app._tray_title_text())
-        self.assertIn("Kontynuuj blok pracy", [item.label() for item in app.tray_icon.menu.items
+        self.assertIn("Kontynuuj pracę", [item.label() for item in app.tray_icon.menu.items
                                               if item is not native_tray.Menu.SEPARATOR])
 
     def test_only_manual_pause_offers_explicit_continue_and_other_pauses_offer_manual_pause(self):
         for state, caption in ((TimerState.MANUAL_PAUSED, "Praca wstrzymana"),
                                (TimerState.AFK_PAUSED, "Bezczynność"),
-                               (TimerState.FULLSCREEN_PAUSED, "Pełny ekran")):
+                               (TimerState.FULLSCREEN_PAUSED, "Prezentacja")):
             app = self.app(state)
             labels = self.menu_labels(app)
             self.assertTrue(app._tray_status_text().startswith(caption))
-            self.assertEqual("Kontynuuj blok pracy" in labels, state == TimerState.MANUAL_PAUSED)
+            self.assertEqual("Kontynuuj pracę" in labels, state == TimerState.MANUAL_PAUSED)
             self.assertEqual("Wstrzymaj pracę" in labels, state != TimerState.MANUAL_PAUSED)
-            self.assertIn("Zakończ blok pracy", labels)
+            self.assertIn("Zatrzymaj i wyzeruj licznik", labels)
 
     def test_break_active_and_ready_offer_their_distinct_commands(self):
         app = self.app(TimerState.BREAK_ACTIVE)
@@ -89,8 +101,8 @@ class TrayStatePolicyTests(unittest.TestCase):
 
     def test_commands_dispatch_on_tk_and_reset_stops_without_quitting(self):
         for state, label, method in ((TimerState.WORKING, "Wstrzymaj pracę", "pause_work"),
-                                     (TimerState.MANUAL_PAUSED, "Kontynuuj blok pracy", "resume_work"),
-                                     (TimerState.WORKING, "Zakończ blok pracy", "stop_timer"),
+                                     (TimerState.MANUAL_PAUSED, "Kontynuuj pracę", "resume_work"),
+                                     (TimerState.WORKING, "Zatrzymaj i wyzeruj licznik", "stop_timer"),
                                      (TimerState.STOPPED, "Rozpocznij pracę", "start_timer"),
                                      (TimerState.BREAK_READY, "Wróć do pracy", "return_to_work")):
             app = self.app(state)

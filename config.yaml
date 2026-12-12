@@ -1,13 +1,10 @@
 work_time_minutes: 30
 break_time_minutes: 2
 notifications_seconds_before:
-  - 1200
-  - 600
-  - 300
   - 120
   - 30
 sound_enabled: false
-notification_duration_seconds: 10
+notification_duration_seconds: 6
 remote_feed_url: https://eplecy.pl/przerywnik/feed.json
 update_manifest_url: https://eplecy.pl/przerywnik/update.json
 brand_profile_url: https://eplecy.pl/przerywnik/brand.json
@@ -26,7 +23,7 @@ update_check_hours: 24
 stats:
   weekly_break_goal: 20
 appearance:
-  app_theme: light
+  app_theme: system
   background_color: "#050505"
   background_image: ""
   show_timer: true
@@ -76,7 +73,7 @@ behavior:
   auto_close_break_screen: false
   afk_enabled: true
   afk_credit_enabled: true
-  afk_threshold_minutes: 10
+  afk_threshold_minutes: 7
   presentation_mode_enabled: true
   flow_detection_enabled: true
   flow_postpone_seconds: 10

@@ -22,6 +22,14 @@ from pathlib import Path
 
 
 APP_DIR = Path(__file__).resolve().parents[1]
+
+
+def ui_sources():
+    package = APP_DIR / "breakkeeper"
+    return "\n".join(path.read_text(encoding="utf-8") for pattern in
+                     ("ui.py", "ui_common.py", "*_view.py", "*_controller.py", "content_services.py")
+                     for path in package.glob(pattern))
+
 RUNTIME_DIR = APP_DIR / ".runtime" / "tests"
 os.environ["LOCALAPPDATA"] = str(RUNTIME_DIR)
 sys.path.insert(0, str(APP_DIR))
@@ -248,7 +256,7 @@ class BreakKeeperCoreTests(unittest.TestCase):
         self.assertFalse(is_newer_version("1.0.0-beta.1", "1.0.0"))
 
     def test_regular_ui_never_executes_downloaded_update_code(self) -> None:
-        ui_source = (APP_DIR / "breakkeeper" / "ui.py").read_text(encoding="utf-8")
+        ui_source = ui_sources()
         installer_source = (APP_DIR / "breakkeeper" / "update_installer.py").read_text(encoding="utf-8")
 
         self.assertNotIn("create_apply_script", ui_source)
@@ -264,7 +272,7 @@ class BreakKeeperCoreTests(unittest.TestCase):
             validate_break_background("#ffffff")
 
     def test_forced_break_overlay_has_escape_and_no_clickable_brand_links(self) -> None:
-        ui_source = (APP_DIR / "breakkeeper" / "ui.py").read_text(encoding="utf-8")
+        ui_source = ui_sources()
 
         self.assertIn('"<KeyPress-Escape>":', ui_source)
         self.assertNotIn('self._open_tracked_link(self.brand.homepage_url, "break_footer_logo")', ui_source)
@@ -640,7 +648,7 @@ class BreakKeeperCoreTests(unittest.TestCase):
         self.assertEqual(app.update_checker.check_endpoint.call_count, 1)
 
     def test_regular_ui_hides_update_hashes_and_raw_exception_details(self) -> None:
-        ui_source = (APP_DIR / "breakkeeper" / "ui.py").read_text(encoding="utf-8")
+        ui_source = ui_sources()
         wizard_source = (APP_DIR / "breakkeeper" / "wizard.py").read_text(encoding="utf-8")
 
         self.assertNotIn("SHA256:", ui_source)
@@ -705,11 +713,11 @@ class BreakKeeperCoreTests(unittest.TestCase):
     def test_autorun_launch_command_quotes_paths(self) -> None:
         command = build_launch_command(
             Path(r"C:\Program Files\Python\pythonw.exe"),
-            Path(r"F:\eplecy ANTIGRAVITY\przerywnik.pyw"),
+            Path(r"F:\Example Folder\przerywnik.pyw"),
         )
 
         self.assertIn('"C:\\Program Files\\Python\\pythonw.exe"', command)
-        self.assertIn('"F:\\eplecy ANTIGRAVITY\\przerywnik.pyw"', command)
+        self.assertIn('"F:\\Example Folder\\przerywnik.pyw"', command)
         self.assertEqual(quote_windows_arg("abc"), '"abc"')
         self.assertTrue(is_current_autorun_command(command.upper(), command.lower()))
 
@@ -1051,7 +1059,7 @@ class BreakKeeperCoreTests(unittest.TestCase):
             )
             actual_ids = [quote["id"] for quote in repo.all_quotes()]
 
-        self.assertEqual(len(actual_ids), 61)
+        self.assertEqual(len(actual_ids), 62)
         self.assertEqual(actual_ids, [quote["id"] for quote in expected])
 
     def test_serious_and_humorous_tones_use_only_declared_existing_ids(self) -> None:
@@ -1177,11 +1185,11 @@ class BreakKeeperCoreTests(unittest.TestCase):
         self.assertIn("show_checklist", config["appearance"])
         self.assertEqual(config["appearance"]["app_theme"], "dark")
 
-    def test_config_manager_defaults_new_installs_to_light_theme(self) -> None:
+    def test_config_manager_defaults_new_installs_to_system_theme(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             config = ConfigManager(Path(tmp) / "config.yaml").load()
 
-        self.assertEqual(config["appearance"]["app_theme"], "light")
+        self.assertEqual(config["appearance"]["app_theme"], "system")
         self.assertFalse(config["onboarding"]["completed"])
 
     def test_normalized_profile_loads_without_rewriting_config_or_brand(self) -> None:
@@ -1247,7 +1255,7 @@ class BreakKeeperCoreTests(unittest.TestCase):
         self.assertEqual(config["notifications_seconds_before"], [1200, 600, 300, 120, 30])
         self.assertFalse(config["appearance"]["show_timer"])
         self.assertEqual(config["appearance"]["background_color"], "#050505")
-        self.assertEqual(config["appearance"]["app_theme"], "light")
+        self.assertEqual(config["appearance"]["app_theme"], "system")
         self.assertEqual(config["content"]["language"], "pl")
         self.assertEqual(config["content"]["tone_mode"], "balanced")
         self.assertEqual(config["content"]["quote_max_length"], 240)
@@ -1431,7 +1439,7 @@ class BreakKeeperCoreTests(unittest.TestCase):
         self.assertEqual(app.overlay_windows, [])
 
     def test_advanced_settings_keep_brand_material_frequency_visible(self) -> None:
-        source = (APP_DIR / "breakkeeper" / "ui.py").read_text(encoding="utf-8")
+        source = ui_sources()
 
         self.assertIn('self.brand_ad_frequency_var = ctk.StringVar', source)
         self.assertIn('"Pokazuj materiały co ile przerw"', source)
@@ -1575,7 +1583,7 @@ class BreakKeeperCoreTests(unittest.TestCase):
         self.assertEqual(summary["completion_rate"], 1.0)
 
     def test_safe_monitor_fallback_survives_screeninfo_failure(self) -> None:
-        from breakkeeper import ui as ui_module
+        from breakkeeper import ui_common as ui_module
 
         original_get_monitors = ui_module.get_monitors
 
@@ -1642,7 +1650,7 @@ class BreakKeeperCoreTests(unittest.TestCase):
         self.assertEqual(app.update_lbl.text, "")
 
     def test_forced_break_overlay_never_selects_remote_high_priority_message(self) -> None:
-        source = (APP_DIR / "breakkeeper" / "ui.py").read_text(encoding="utf-8")
+        source = ui_sources()
 
         self.assertIn("self.current_high_priority = None", source)
         self.assertNotIn('url, "break_high_priority"', source)
@@ -1986,7 +1994,7 @@ class BreakKeeperCoreTests(unittest.TestCase):
         self.assertEqual(len(menu.items), 3)
         self.assertEqual(signed_word(0xFFFF), -1)
         self.assertEqual(signed_word(0x7FFF), 32767)
-        self.assertNotIn("pystray", (APP_DIR / "breakkeeper" / "ui.py").read_text(encoding="utf-8"))
+        self.assertNotIn("pystray", ui_sources())
         tray_source = (APP_DIR / "breakkeeper" / "native_tray.py").read_text(encoding="utf-8")
         self.assertIn('RegisterWindowMessageW("TaskbarCreated")', tray_source)
         self.assertIn("NIM_SETFOCUS", tray_source)
@@ -2042,7 +2050,7 @@ class BreakKeeperCoreTests(unittest.TestCase):
         self.assertEqual(calls, ["render", "status", "complete"])
 
     def test_break_return_state_has_no_blink_loop(self) -> None:
-        source = (APP_DIR / "breakkeeper" / "ui.py").read_text(encoding="utf-8")
+        source = ui_sources()
 
         self.assertNotIn("def _blink_instruction", source)
         self.assertNotIn("after(650", source)
@@ -2655,7 +2663,7 @@ class BreakKeeperBehaviorTests(unittest.TestCase):
         self.assertIn("behavior", cfg)
         self.assertTrue(cfg["behavior"]["afk_enabled"])
         self.assertTrue(cfg["behavior"]["afk_credit_enabled"])
-        self.assertEqual(cfg["behavior"]["afk_threshold_minutes"], 10)
+        self.assertEqual(cfg["behavior"]["afk_threshold_minutes"], 7)
         self.assertFalse(cfg["behavior"]["eye_care_enabled"])
         
         # Survives invalid values
@@ -2669,7 +2677,7 @@ class BreakKeeperBehaviorTests(unittest.TestCase):
         }
         cfg2 = validate_config(malformed)
         self.assertTrue(cfg2["behavior"]["afk_enabled"])  # Falls back to default True
-        self.assertEqual(cfg2["behavior"]["afk_threshold_minutes"], 10)
+        self.assertEqual(cfg2["behavior"]["afk_threshold_minutes"], 7)
         self.assertEqual(cfg2["behavior"]["flow_max_postpone_total_seconds"], 90)  # Falls back to default 90
         self.assertFalse(cfg2["behavior"]["eye_care_enabled"])  # Falls back to False
 

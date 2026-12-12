@@ -34,7 +34,7 @@ class UiResilienceTests(unittest.TestCase):
         app._refresh_telemetry_status()
 
         app.telemetry_status_lbl.configure.assert_called_once_with(
-            text="Wyłączone. Przerywnik nie wysyła podsumowań użycia."
+            text="Statystyki zostają na tym komputerze. Przerywnik nie wysyła podsumowań użycia."
         )
 
     def test_unverified_deletion_explains_missing_confirmation_instead_of_offline_success(self):
@@ -94,7 +94,7 @@ class UiResilienceTests(unittest.TestCase):
             app.work_time_left = 1
             now[0] += 2
             with mock.patch("breakkeeper.stats_store.os.replace", side_effect=PermissionError("locked")), mock.patch(
-                "breakkeeper.ui.get_safe_monitors", return_value=[]
+                "breakkeeper.break_view.get_safe_monitors", return_value=[]
             ):
                 for _ in range(3):
                     app._tick()
@@ -123,7 +123,7 @@ class UiResilienceTests(unittest.TestCase):
             app._afk_start_time = now[0]
             now[0] += 600
             with mock.patch("breakkeeper.stats_store.os.replace", side_effect=PermissionError("locked")), mock.patch(
-                "breakkeeper.ui.get_idle_seconds", return_value=0
+                "breakkeeper.timer_controller.get_idle_seconds", return_value=0
             ):
                 self.assertTrue(app._handle_afk_state())
                 self.assertFalse(app._handle_afk_state())
@@ -168,7 +168,7 @@ class UiResilienceTests(unittest.TestCase):
             monitor = SimpleNamespace(width=1280, height=720, x=0, y=0, is_primary=True)
             with mock.patch.object(Path, "mkdir", reject_data_directory), mock.patch(
                 "breakkeeper.logging_utils.LOG_FILE", root / "app.log"
-            ), mock.patch("breakkeeper.ui.get_safe_monitors", return_value=[monitor]), mock.patch(
+            ), mock.patch("breakkeeper.break_view.get_safe_monitors", return_value=[monitor]), mock.patch(
                 "breakkeeper.ui.tk.Toplevel"
             ) as screen:
                 app._tick()

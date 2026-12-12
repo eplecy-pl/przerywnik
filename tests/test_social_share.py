@@ -24,7 +24,7 @@ class SocialShareTests(unittest.TestCase):
         app = SimpleNamespace(_share_template="default", _share_image_path=object(),
                               _update_share_text=mock.Mock())
         image = app._share_image_path
-        with mock.patch("breakkeeper.ui.next_share_template", return_value="another"):
+        with mock.patch("breakkeeper.share_view.next_share_template", return_value="another"):
             BreakEnforcerApp._randomize_share_text(app)
         self.assertEqual(app._share_template, "another")
         self.assertIs(app._share_image_path, image)
@@ -34,7 +34,7 @@ class SocialShareTests(unittest.TestCase):
         status = mock.Mock()
         app = SimpleNamespace(share_textbox=mock.Mock(), share_status_lbl=status)
         app.share_textbox.get.return_value = "opis"
-        with mock.patch("breakkeeper.ui.webbrowser.open", return_value=False):
+        with mock.patch("breakkeeper.share_view.webbrowser.open", return_value=False):
             BreakEnforcerApp._share_to_platform(app, "X")
         self.assertIn("Nie udało się", status.configure.call_args.kwargs["text"])
 
@@ -49,8 +49,8 @@ class SocialShareTests(unittest.TestCase):
                     _queue_share_action=lambda action: (events.append("queued"), pending.append(action)))
                 app.root.winfo_id.return_value = 123
                 app.share_textbox.get.return_value = "opis"
-                with mock.patch("breakkeeper.ui.webbrowser.open", side_effect=lambda url: events.append(url) or True), \
-                     mock.patch("breakkeeper.ui.copy_image_to_clipboard", side_effect=lambda *a, **kw: events.append("clipboard") or True) as copy:
+                with mock.patch("breakkeeper.share_view.webbrowser.open", side_effect=lambda url: events.append(url) or True), \
+                     mock.patch("breakkeeper.share_view.copy_image_to_clipboard", side_effect=lambda *a, **kw: events.append("clipboard") or True) as copy:
                     BreakEnforcerApp._share_to_platform(app, platform)
                     self.assertEqual(events, [share_url(platform, "opis"), "queued"])
                     copy.assert_not_called()
@@ -70,8 +70,8 @@ class SocialShareTests(unittest.TestCase):
             ui_text=load_ui_strings("pl"), root=mock.Mock(), _share_image_path=Path("card.png"),
             _queue_share_action=pending.append)
         app.share_textbox.get.return_value = "opis"
-        with mock.patch("breakkeeper.ui.webbrowser.open", return_value=True), \
-             mock.patch("breakkeeper.ui.copy_image_to_clipboard", return_value=False):
+        with mock.patch("breakkeeper.share_view.webbrowser.open", return_value=True), \
+             mock.patch("breakkeeper.share_view.copy_image_to_clipboard", return_value=False):
             BreakEnforcerApp._share_to_platform(app, "Facebook")
             pending.pop()()
         status = app.share_status_lbl.configure.call_args.kwargs["text"]
@@ -83,9 +83,9 @@ class SocialShareTests(unittest.TestCase):
     def test_launch_environment_failure_is_visible_and_does_not_change_text(self):
         app = SimpleNamespace(share_textbox=mock.Mock(), share_status_lbl=mock.Mock())
         app.share_textbox.get.return_value = "zachowany opis"
-        with mock.patch("breakkeeper.ui.external_launch_environment", side_effect=OSError("synthetic launch failure")), \
-                mock.patch("breakkeeper.ui.webbrowser.open") as browser, \
-                mock.patch("breakkeeper.ui.log_error"):
+        with mock.patch("breakkeeper.share_view.external_launch_environment", side_effect=OSError("synthetic launch failure")), \
+                mock.patch("breakkeeper.share_view.webbrowser.open") as browser, \
+                mock.patch("breakkeeper.share_view.log_error"):
             BreakEnforcerApp._share_to_platform(app, "Facebook")
         browser.assert_not_called()
         app.share_textbox.delete.assert_not_called()
@@ -95,7 +95,7 @@ class SocialShareTests(unittest.TestCase):
         app = SimpleNamespace(share_textbox=mock.Mock(), share_status_lbl=mock.Mock(), root=mock.Mock(),
                               _messagebox=mock.Mock(return_value=False))
         app.share_textbox.get.return_value = "a" * 281
-        with mock.patch("breakkeeper.ui.webbrowser.open") as browser:
+        with mock.patch("breakkeeper.share_view.webbrowser.open") as browser:
             BreakEnforcerApp._share_to_platform(app, "X")
         app._messagebox.assert_called_once()
         browser.assert_not_called()

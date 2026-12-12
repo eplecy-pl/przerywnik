@@ -79,11 +79,11 @@ class SharePreparationTests(unittest.TestCase):
         app._share_generated_text = "inny tekst"
         events = []
         with TemporaryDirectory() as folder, \
-             patch("breakkeeper.ui.SHARE_DIR", Path(folder)), \
-             patch("breakkeeper.ui.threading.Thread", ImmediateThread), \
-             patch("breakkeeper.ui.render_share_card", side_effect=lambda *args: events.append("render") or Image.new("RGB", (10, 10), "red")), \
-             patch("breakkeeper.ui.webbrowser.open", side_effect=lambda url: events.append("browser") or True), \
-             patch("breakkeeper.ui.copy_image_to_clipboard", return_value=True) as clipboard:
+             patch("breakkeeper.share_view.SHARE_DIR", Path(folder)), \
+             patch("breakkeeper.share_view.threading.Thread", ImmediateThread), \
+             patch("breakkeeper.share_view.render_share_card", side_effect=lambda *args: events.append("render") or Image.new("RGB", (10, 10), "red")), \
+             patch("breakkeeper.share_view.webbrowser.open", side_effect=lambda url: events.append("browser") or True), \
+             patch("breakkeeper.share_view.copy_image_to_clipboard", return_value=True) as clipboard:
             app._share_to_platform("Facebook")
             self.assertEqual(events, ["browser", "render"])
             clipboard.assert_not_called()
@@ -98,9 +98,9 @@ class SharePreparationTests(unittest.TestCase):
         action = Mock()
         image = Image.new("RGB", (20, 20))
         with TemporaryDirectory() as folder, \
-             patch("breakkeeper.ui.SHARE_DIR", Path(folder)), \
-             patch("breakkeeper.ui.threading.Thread", ImmediateThread), \
-             patch("breakkeeper.ui.render_share_card", return_value=image) as render:
+             patch("breakkeeper.share_view.SHARE_DIR", Path(folder)), \
+             patch("breakkeeper.share_view.threading.Thread", ImmediateThread), \
+             patch("breakkeeper.share_view.render_share_card", return_value=image) as render:
             self.app._queue_share_action(action)
             action.assert_not_called()
             self.assertIn("_share_week_key", render.call_args.args[0])
@@ -112,9 +112,9 @@ class SharePreparationTests(unittest.TestCase):
     def test_closed_window_or_obsolete_generation_discards_result(self):
         for reason in ("closing", "generation"):
             with self.subTest(reason=reason), TemporaryDirectory() as folder, \
-                 patch("breakkeeper.ui.SHARE_DIR", Path(folder)), \
-                 patch("breakkeeper.ui.threading.Thread", ImmediateThread), \
-                 patch("breakkeeper.ui.render_share_card", return_value=Image.new("RGB", (10, 10))):
+                 patch("breakkeeper.share_view.SHARE_DIR", Path(folder)), \
+                 patch("breakkeeper.share_view.threading.Thread", ImmediateThread), \
+                 patch("breakkeeper.share_view.render_share_card", return_value=Image.new("RGB", (10, 10))):
                 app = self.app
                 app._closing = False
                 app._share_pending_snapshot = None
@@ -130,9 +130,9 @@ class SharePreparationTests(unittest.TestCase):
 
     def test_background_preparation_does_not_create_a_file_until_action(self):
         with TemporaryDirectory() as folder, \
-             patch("breakkeeper.ui.SHARE_DIR", Path(folder)), \
-             patch("breakkeeper.ui.threading.Thread", ImmediateThread), \
-             patch("breakkeeper.ui.render_share_card", return_value=Image.new("RGB", (10, 10))):
+             patch("breakkeeper.share_view.SHARE_DIR", Path(folder)), \
+             patch("breakkeeper.share_view.threading.Thread", ImmediateThread), \
+             patch("breakkeeper.share_view.render_share_card", return_value=Image.new("RGB", (10, 10))):
             self.app._start_share_prepare()
             self.poll()
             self.assertEqual(list(Path(folder).iterdir()), [])
@@ -145,9 +145,9 @@ class SharePreparationTests(unittest.TestCase):
         app = self.app
         action = Mock()
         with TemporaryDirectory() as folder, \
-             patch("breakkeeper.ui.SHARE_DIR", Path(folder)), \
-             patch("breakkeeper.ui.threading.Thread", ImmediateThread), \
-             patch("breakkeeper.ui.render_share_card", return_value=Image.new("RGB", (10, 10))) as render:
+             patch("breakkeeper.share_view.SHARE_DIR", Path(folder)), \
+             patch("breakkeeper.share_view.threading.Thread", ImmediateThread), \
+             patch("breakkeeper.share_view.render_share_card", return_value=Image.new("RGB", (10, 10))) as render:
             app._start_share_prepare()
             self.poll()
             app.stats.mark_share_exported.assert_not_called()
@@ -165,9 +165,9 @@ class SharePreparationTests(unittest.TestCase):
         app.stats.snapshot.return_value = {"weekly": {}, "exported_share_cards": 0}
         action = Mock()
         with TemporaryDirectory() as folder, \
-             patch("breakkeeper.ui.SHARE_DIR", Path(folder)), \
-             patch("breakkeeper.ui.threading.Thread", ImmediateThread), \
-             patch("breakkeeper.ui.render_share_card", return_value=Image.new("RGB", (10, 10))) as render:
+             patch("breakkeeper.share_view.SHARE_DIR", Path(folder)), \
+             patch("breakkeeper.share_view.threading.Thread", ImmediateThread), \
+             patch("breakkeeper.share_view.render_share_card", return_value=Image.new("RGB", (10, 10))) as render:
             app._queue_share_action(action)
             app.stats.snapshot.return_value = {"weekly": {}, "exported_share_cards": 1}
             app._queue_share_action(action)
@@ -179,11 +179,11 @@ class SharePreparationTests(unittest.TestCase):
     def test_png_write_failure_does_not_increment_or_run_action(self):
         action = Mock()
         with TemporaryDirectory() as folder, \
-             patch("breakkeeper.ui.SHARE_DIR", Path(folder)), \
-             patch("breakkeeper.ui.threading.Thread", ImmediateThread), \
-             patch("breakkeeper.ui.render_share_card", return_value=Image.new("RGB", (10, 10))), \
+             patch("breakkeeper.share_view.SHARE_DIR", Path(folder)), \
+             patch("breakkeeper.share_view.threading.Thread", ImmediateThread), \
+             patch("breakkeeper.share_view.render_share_card", return_value=Image.new("RGB", (10, 10))), \
              patch.object(Path, "write_bytes", side_effect=OSError("write failed")), \
-             patch("breakkeeper.ui.log_error"):
+             patch("breakkeeper.share_view.log_error"):
             self.app._queue_share_action(action)
             self.poll()
         action.assert_not_called()
@@ -205,10 +205,10 @@ class SharePreparationTests(unittest.TestCase):
                 app.stats.mark_share_exported.side_effect = mark
                 app.share_status_lbl.cget.return_value = "Obraz skopiowany."
                 action = Mock()
-                with patch("breakkeeper.ui.SHARE_DIR", Path(folder)), \
-                     patch("breakkeeper.ui.threading.Thread", ImmediateThread), \
-                     patch("breakkeeper.ui.render_share_card", return_value=Image.new("RGB", (10, 10))), \
-                     patch("breakkeeper.ui.log_error"):
+                with patch("breakkeeper.share_view.SHARE_DIR", Path(folder)), \
+                     patch("breakkeeper.share_view.threading.Thread", ImmediateThread), \
+                     patch("breakkeeper.share_view.render_share_card", return_value=Image.new("RGB", (10, 10))), \
+                     patch("breakkeeper.share_view.log_error"):
                     app._queue_share_action(action)
                     self.poll()
                 action.assert_called_once_with()
@@ -222,10 +222,10 @@ class SharePreparationTests(unittest.TestCase):
         app.share_preview_lbl.winfo_width.return_value = 500
         first = Image.new("RGB", (10, 10), "red")
         second = Image.new("RGB", (10, 10), "blue")
-        with patch("breakkeeper.ui.threading.Thread", ImmediateThread), \
-             patch("breakkeeper.ui.render_share_card", side_effect=[first, second]), \
-             patch("breakkeeper.ui.ctk.ScalingTracker.get_widget_scaling", return_value=1), \
-             patch("breakkeeper.ui.ctk.CTkImage") as image_factory:
+        with patch("breakkeeper.share_view.threading.Thread", ImmediateThread), \
+             patch("breakkeeper.share_view.render_share_card", side_effect=[first, second]), \
+             patch("breakkeeper.share_view.ctk.ScalingTracker.get_widget_scaling", return_value=1), \
+             patch("breakkeeper.share_view.ctk.CTkImage") as image_factory:
             app._start_share_prepare()
             self.poll()
             app.stats.snapshot.return_value = {"weekly": {}, "total_breaks_completed": 1}
@@ -248,12 +248,12 @@ class SharePreparationTests(unittest.TestCase):
         app.share_status_lbl.cget.return_value = "Obraz skopiowany."
         action = Mock()
         with TemporaryDirectory() as folder, \
-             patch("breakkeeper.ui.SHARE_DIR", Path(folder)), \
-             patch("breakkeeper.ui.threading.Thread", ImmediateThread), \
-             patch("breakkeeper.ui.render_share_card", return_value=Image.new("RGB", (10, 10), "red")), \
-             patch("breakkeeper.ui.ctk.ScalingTracker.get_widget_scaling", return_value=1), \
-             patch("breakkeeper.ui.ctk.CTkImage", side_effect=OSError("preview failed")), \
-             patch("breakkeeper.ui.log_error") as log:
+             patch("breakkeeper.share_view.SHARE_DIR", Path(folder)), \
+             patch("breakkeeper.share_view.threading.Thread", ImmediateThread), \
+             patch("breakkeeper.share_view.render_share_card", return_value=Image.new("RGB", (10, 10), "red")), \
+             patch("breakkeeper.share_view.ctk.ScalingTracker.get_widget_scaling", return_value=1), \
+             patch("breakkeeper.share_view.ctk.CTkImage", side_effect=OSError("preview failed")), \
+             patch("breakkeeper.share_view.log_error") as log:
             app._queue_share_action(action)
             before = app.share_textbox.value
             self.poll()
@@ -275,9 +275,9 @@ class SharePreparationTests(unittest.TestCase):
         app._share_preview_width = 500
         app.share_preview_lbl = Mock()
         app.share_preview_lbl.winfo_width.return_value = 500
-        with patch("breakkeeper.ui.ctk.ScalingTracker.get_widget_scaling", return_value=1), \
-             patch("breakkeeper.ui.ctk.CTkImage", side_effect=[OSError("preview failed"), object()]), \
-             patch("breakkeeper.ui.log_error") as log:
+        with patch("breakkeeper.share_view.ctk.ScalingTracker.get_widget_scaling", return_value=1), \
+             patch("breakkeeper.share_view.ctk.CTkImage", side_effect=[OSError("preview failed"), object()]), \
+             patch("breakkeeper.share_view.log_error") as log:
             app._resize_share_preview(Mock())
             self.assertIs(app._share_preview_image, old_preview)
             self.assertEqual(app._share_preview_width, 500)
@@ -295,9 +295,9 @@ class SharePreparationTests(unittest.TestCase):
         callbacks = []
         app.root.after.side_effect = lambda _delay, callback: callbacks.append(callback)
         with TemporaryDirectory() as folder, \
-             patch("breakkeeper.ui.SHARE_DIR", Path(folder)), \
-             patch("breakkeeper.ui.threading.Thread", ImmediateThread), \
-             patch("breakkeeper.ui.render_share_card", side_effect=[Image.new("RGB", (10, 10)), Image.new("RGB", (10, 10))]):
+             patch("breakkeeper.share_view.SHARE_DIR", Path(folder)), \
+             patch("breakkeeper.share_view.threading.Thread", ImmediateThread), \
+             patch("breakkeeper.share_view.render_share_card", side_effect=[Image.new("RGB", (10, 10)), Image.new("RGB", (10, 10))]):
             app._queue_share_action(action)
             app.share_textbox.value = "Mój własny opis"
             app.stats.snapshot.return_value = {"weekly": {}, "total_breaks_completed": 1}
@@ -313,10 +313,10 @@ class SharePreparationTests(unittest.TestCase):
         app = self.app
         app.share_textbox = EditableText()
         app.stats.snapshot.return_value = {"total_breaks_completed": 1}
-        with patch("breakkeeper.ui.threading.Thread", ImmediateThread), \
-             patch("breakkeeper.ui.render_share_card", return_value=Image.new("RGB", (10, 10))), \
-             patch("breakkeeper.ui.next_share_template", return_value="alternate"), \
-             patch("breakkeeper.ui.build_share_text", side_effect=lambda snapshot, _brand, template: f"{template}:{snapshot['total_breaks_completed']}"):
+        with patch("breakkeeper.share_view.threading.Thread", ImmediateThread), \
+             patch("breakkeeper.share_view.render_share_card", return_value=Image.new("RGB", (10, 10))), \
+             patch("breakkeeper.share_view.next_share_template", return_value="alternate"), \
+             patch("breakkeeper.share_view.build_share_text", side_effect=lambda snapshot, _brand, template: f"{template}:{snapshot['total_breaks_completed']}"):
             app._start_share_prepare()
             self.poll()
             app._randomize_share_text()
@@ -340,10 +340,10 @@ class SharePreparationTests(unittest.TestCase):
         app.root.after.side_effect = lambda _delay, callback: callbacks.append(callback)
         action = Mock()
         with TemporaryDirectory() as folder, \
-             patch("breakkeeper.ui.SHARE_DIR", Path(folder)), \
-             patch("breakkeeper.ui.threading.Thread", ImmediateThread), \
-             patch("breakkeeper.ui.render_share_card", side_effect=[Image.new("RGB", (10, 10), "red"), Image.new("RGB", (10, 10), "blue")]), \
-             patch("breakkeeper.ui.build_share_text", side_effect=lambda snapshot, _brand, template: f"{template}:{snapshot['total_breaks_completed']}"):
+             patch("breakkeeper.share_view.SHARE_DIR", Path(folder)), \
+             patch("breakkeeper.share_view.threading.Thread", ImmediateThread), \
+             patch("breakkeeper.share_view.render_share_card", side_effect=[Image.new("RGB", (10, 10), "red"), Image.new("RGB", (10, 10), "blue")]), \
+             patch("breakkeeper.share_view.build_share_text", side_effect=lambda snapshot, _brand, template: f"{template}:{snapshot['total_breaks_completed']}"):
             app._queue_share_action(action)
             app._share_template = "alternate"
             app.reset_stats()
@@ -360,9 +360,9 @@ class SharePreparationTests(unittest.TestCase):
 
     def test_failed_render_does_not_run_intent_and_allows_retry(self):
         action = Mock()
-        with patch("breakkeeper.ui.threading.Thread", ImmediateThread), \
-             patch("breakkeeper.ui.render_share_card", side_effect=ValueError("bad image")), \
-             patch("breakkeeper.ui.log_error"):
+        with patch("breakkeeper.share_view.threading.Thread", ImmediateThread), \
+             patch("breakkeeper.share_view.render_share_card", side_effect=ValueError("bad image")), \
+             patch("breakkeeper.share_view.log_error"):
             self.app._queue_share_action(action)
             self.poll()
         action.assert_not_called()

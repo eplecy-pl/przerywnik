@@ -400,26 +400,24 @@ class ViewPreparationTests(unittest.TestCase):
             self.assertIs(app.root.focus_get(), buttons["Ustawienia"]._canvas)
             buttons["Ustawienia"]._canvas.event_generate("<space>")
             prepare_until(app, lambda: app.tabview.get() == "Ustawienia")
-            sub = app.settings_tabs._segmented_button._buttons_dict
-            sub["Najważniejsze"]._canvas.focus_force()
+            sub = app._settings_nav_buttons
+            sub["Rytm pracy"]._canvas.focus_force()
             app.root.update()
-            sub["Najważniejsze"]._canvas.event_generate("<Tab>")
-            app.root.update()
-            self.assertIs(app.root.focus_get(), sub["Wygląd"]._canvas)
-            sub["Wygląd"]._canvas.event_generate("<Return>")
-            prepare_until(app, lambda: app.settings_tabs.get() == "Wygląd")
-            sub["Wygląd"]._canvas.event_generate("<Tab>")
-            app.root.update()
-            self.assertIs(app.root.focus_get(), sub["Zaawansowane"]._canvas)
-            sub["Zaawansowane"]._canvas.event_generate("<Return>")
-            prepare_until(app, lambda: app.settings_tabs.get() == "Zaawansowane")
+            for section in ("Powiadomienia", "Ekran przerwy", "Automatyka"):
+                app.root.focus_get().event_generate("<Tab>")
+                app.root.update()
+                self.assertIs(app.root.focus_get(), sub[section]._canvas)
+                sub[section]._canvas.event_generate("<Return>")
+                prepare_until(app, lambda: section in app._settings_nav_panels and
+                              app._settings_nav_panels[section].winfo_ismapped())
 
     def test_lazy_settings_footer_keeps_tab_order_and_keyboard_activation(self):
         with status_app(prepare_settings=False) as app:
             invoke_tab(app.tabview, "Ustawienia")
             prepare_until(app, lambda: app.tabview.get() == "Ustawienia")
-            invoke_tab(app.settings_tabs, "Wygląd")
-            prepare_until(app, lambda: app.settings_tabs.get() == "Wygląd" and "settings-appearance" in app._prepared_views)
+            app.open_settings_section("Ekran przerwy")
+            prepare_until(app, lambda: "settings-appearance" in app._prepared_views)
+            app.sound_var.set(not app.sound_var.get())
             preview, save = app.preview_btn._canvas, app.save_settings_btn._canvas
             self.assertEqual(str(preview.tk_focusNext()), str(save))
             for button in (app.preview_btn, app.save_settings_btn):
@@ -513,7 +511,7 @@ class ViewPreparationTests(unittest.TestCase):
             invoke_tab(app.tabview, "Ustawienia")
             app.root.update()
             main = app.tabview._segmented_button
-            nested = app.settings_tabs._segmented_button
+            nested = app.settings_nav._parent_canvas
             gap = nested.winfo_rooty() - (main.winfo_rooty() + main.winfo_height())
             bottom = app.root.winfo_rooty() + app.root.winfo_height()
             footer_gap = bottom - (app.save_settings_btn.winfo_rooty() + app.save_settings_btn.winfo_height())
@@ -707,7 +705,7 @@ class ViewPreparationTests(unittest.TestCase):
             with self.subTest(theme=theme), status_app(screen=(800, 600), theme=theme, prepare_settings=False) as app:
                 prepare_until(app, lambda: all(part in app._prepared_views for part in app._VIEW_ORDER))
                 invoke_tab(app.tabview, "Ustawienia")
-                invoke_tab(app.settings_tabs, "Zaawansowane")
+                app.open_settings_section("Automatyka")
                 settings = app._settings_sections["Zaawansowane"]
                 canvas = settings._parent_canvas
                 scrollbar = settings._scrollbar
@@ -774,7 +772,7 @@ class ViewPreparationTests(unittest.TestCase):
                 pump(.05)
                 hidden_focus_targets = [app.share_textbox._textbox]
                 hidden_focus_targets.extend(
-                    control._canvas for control in app._settings_sections["Zaawansowane"].winfo_children()
+                    control._canvas for control in app._settings_nav_panels["Automatyka"].winfo_children()
                     if isinstance(control, (ctk.CTkButton, ctk.CTkSwitch, ctk.CTkOptionMenu, ctk.CTkCheckBox))
                 )
                 self.assertTrue(hidden_focus_targets)

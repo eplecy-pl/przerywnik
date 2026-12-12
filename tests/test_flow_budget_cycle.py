@@ -34,13 +34,13 @@ class FlowBudgetCycleTests(TestCase):
             app.break_time_left = 0
             app._break_ready_to_return = False
             app._reset_notification_tracking()
-            with mock.patch.object(ui, 'get_safe_monitors', return_value=[]), mock.patch.object(app, 'trigger_break', wraps=app.trigger_break) as started:
+            with mock.patch('breakkeeper.break_view.get_safe_monitors', return_value=[]), mock.patch.object(app, 'trigger_break', wraps=app.trigger_break) as started:
                 yield app, clock, started
 
     def tick(self, app, clock, now, last=None, *, fullscreen=False):
         clock[0] = now
         value = None if last is None else IdleSeconds(now-last, round(last*1000))
-        with mock.patch.object(ui, 'get_idle_seconds', return_value=value), mock.patch.object(ui, 'is_foreground_window_fullscreen', return_value=fullscreen):
+        with mock.patch('breakkeeper.timer_controller.get_idle_seconds', return_value=value), mock.patch('breakkeeper.timer_controller.is_foreground_window_fullscreen', return_value=fullscreen):
             app._tick()
 
     def continuous(self, app, clock, start, end):

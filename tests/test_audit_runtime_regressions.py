@@ -84,12 +84,12 @@ class AuditRuntimeRegressions(unittest.TestCase):
             app._complete_break()
             app.return_to_work()
             clock.value = 2801
-            with mock.patch("breakkeeper.ui.get_idle_seconds", return_value=301):
+            with mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=301):
                 app._handle_afk_state()
             self.assertLessEqual(app.timer_engine.remaining_seconds(), 1500)
             self.assertEqual(app._afk_start_time, 2800)
             clock.value = 2802
-            with mock.patch("breakkeeper.ui.get_idle_seconds", return_value=0):
+            with mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=0):
                 app._handle_afk_state()
             stats = app.stats.snapshot()
             self.assertEqual(stats["total_break_seconds"], 300)
@@ -103,7 +103,7 @@ class AuditRuntimeRegressions(unittest.TestCase):
             clock.value = 2800
             app.snooze_break()
             clock.value = 2801
-            with mock.patch("breakkeeper.ui.get_idle_seconds", return_value=301):
+            with mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=301):
                 app._handle_afk_state()
             self.assertLessEqual(app.timer_engine.remaining_seconds(), 300)
             self.assertEqual(app._afk_start_time, 2800)
@@ -130,10 +130,10 @@ class AuditRuntimeRegressions(unittest.TestCase):
             app.timer_engine.start_work(1)
             app.timer_engine.pause(TimerState.FULLSCREEN_PAUSED)
             clock.value = 2800
-            with mock.patch("breakkeeper.ui.is_foreground_window_fullscreen", return_value=False):
+            with mock.patch("breakkeeper.timer_controller.is_foreground_window_fullscreen", return_value=False):
                 app._handle_fullscreen_pause()
             clock.value = 2801
-            with mock.patch("breakkeeper.ui.get_idle_seconds", return_value=301):
+            with mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=301):
                 app._handle_afk_state()
             self.assertEqual(app._afk_start_time, 2800)
             self.assertLessEqual(app.timer_engine.remaining_seconds(), 30)
@@ -152,7 +152,7 @@ class AuditRuntimeRegressions(unittest.TestCase):
                 getattr(app, end_test)()
                 self.assertEqual(app.timer_engine.remaining_seconds(), 600)
                 clock.value = 2511
-                with mock.patch("breakkeeper.ui.get_idle_seconds", return_value=311):
+                with mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=311):
                     app._handle_afk_state()
                 self.assertEqual(app._afk_start_time, 2510)
                 self.assertLessEqual(app.timer_engine.remaining_seconds(), 600)
@@ -210,7 +210,7 @@ class AuditRuntimeRegressions(unittest.TestCase):
             self.assertEqual(app.timer_engine.state, TimerState.AFK_PAUSED)
             self.assertEqual(app.timer_engine.remaining_seconds(), 600)
             clock.value = 2511
-            with mock.patch("breakkeeper.ui.get_idle_seconds", return_value=0):
+            with mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=0):
                 app._handle_afk_state()
             self.assertEqual(app.stats.snapshot()["natural_breaks_completed"], 0)
 

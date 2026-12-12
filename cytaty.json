@@ -2,7 +2,7 @@
   "quotes": [
     {
       "category": "Ćwiczenia",
-      "text": "Pozycja anioła przy ścianie. 30 sekund. Bez negocjacji.",
+      "text": "Pozycja anioła przy ścianie. 30 sekund.",
       "requires_educational_disclaimer": true
     },
     {
@@ -287,6 +287,10 @@
     {
       "category": "Reset",
       "text": "Najpierw ciało. Potem taski."
+    },
+    {
+      "category": "Reset",
+      "text": "Co widać za oknem? Masz chwilę, żeby sprawdzić."
     }
   ]
 }

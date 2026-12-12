@@ -219,7 +219,7 @@ class BehaviorPolicySettingsTests(unittest.TestCase):
             self.assertFalse(self.app._resolve_settings_before_exit())
         for mode in ("W trakcie", "Po ukończeniu"):
             self.app.preview_state_var.set(mode)
-            with mock.patch("breakkeeper.ui.get_safe_monitors", return_value=[]):
+            with mock.patch("breakkeeper.break_view.get_safe_monitors", return_value=[]):
                 self.app.trigger_test_break()
             self.assertEqual(self.app._preview_config["presets"]["active"], "bhp_60_5")
             self.assertTrue(effective_behavior(self.app._preview_config)["auto_close_break_screen"])

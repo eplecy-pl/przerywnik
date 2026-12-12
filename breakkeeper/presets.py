@@ -197,7 +197,9 @@ def apply_preset(config, key):
     if preset:
         config.update(work_time_minutes=preset.work_minutes,
                       break_time_minutes=max(1, preset.break_seconds // 60), break_time_seconds=preset.break_seconds)
-        config["notifications_seconds_before"] = list(preset.notifications_seconds_before)
+        overrides = config["presets"].get("reminders")
+        times = overrides.get(key) if isinstance(overrides, dict) else None
+        config["notifications_seconds_before"] = list(times if isinstance(times, list) else preset.notifications_seconds_before)
     else:
         custom = profile
         for field in ("work_time_minutes", "break_time_minutes", "break_time_seconds"):

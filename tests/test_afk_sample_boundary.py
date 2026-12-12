@@ -38,7 +38,7 @@ class AfkSampleBoundaryTests(TestCase):
 
     def tick(self, app, clock, now, idle, *, fullscreen=False):
         clock[0] = now
-        with mock.patch.object(ui, "get_idle_seconds", return_value=None if idle is None else IdleSeconds(idle, 1)), mock.patch.object(ui, "is_foreground_window_fullscreen", return_value=fullscreen):
+        with mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=None if idle is None else IdleSeconds(idle, 1)), mock.patch("breakkeeper.timer_controller.is_foreground_window_fullscreen", return_value=fullscreen):
             app._tick()
 
     def establish_absence(self, app, clock):

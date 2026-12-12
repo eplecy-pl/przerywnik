@@ -28,7 +28,7 @@ class FullPassthroughTests(unittest.TestCase):
         hotkey = mock.MagicMock()
         hotkey.start.return_value = True
         with mock.patch("breakkeeper.break_hotkey.BreakHotkey", return_value=hotkey), \
-                mock.patch.object(ui, "get_safe_monitors", return_value=monitors), \
+                mock.patch("breakkeeper.break_view.get_safe_monitors", return_value=monitors), \
                 mock.patch.object(ui.tk, "Toplevel", side_effect=windows), \
                 mock.patch.object(ui.tk, "Label"), \
                 mock.patch.object(ui.placement, "apply_placement", return_value=True), \
@@ -50,7 +50,7 @@ class FullPassthroughTests(unittest.TestCase):
         hotkey = mock.MagicMock()
         hotkey.start.return_value = True
         with mock.patch("breakkeeper.break_hotkey.BreakHotkey", return_value=hotkey), \
-                mock.patch.object(ui, "get_safe_monitors", return_value=[monitor]), \
+                mock.patch("breakkeeper.break_view.get_safe_monitors", return_value=[monitor]), \
                 mock.patch.object(ui.tk, "Toplevel", return_value=window), \
                 mock.patch.object(ui.tk, "Label"), \
                 mock.patch.object(ui.placement, "prepare_passthrough_window", return_value=True), \
@@ -78,7 +78,7 @@ class FullPassthroughTests(unittest.TestCase):
         app._full_break_monitors = ((0, 0, 800, 600),)
         app._full_break_poll_count = 4
         app.snooze_break = mock.MagicMock()
-        with mock.patch.object(ui, "get_safe_monitors", return_value=[SimpleNamespace(x=0, y=0, width=1024, height=768)]):
+        with mock.patch("breakkeeper.break_view.get_safe_monitors", return_value=[SimpleNamespace(x=0, y=0, width=1024, height=768)]):
             app._poll_full_passthrough_break()
         app.snooze_break.assert_called_once()
 

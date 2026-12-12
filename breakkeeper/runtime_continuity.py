@@ -83,6 +83,12 @@ class RuntimeContinuity:
                     self._reset_pending = True
                     self._returned = True
 
+    @property
+    def away(self) -> bool:
+        """Read the session state without consuming its pending return event."""
+        with self._lock:
+            return self._sleeping or self._locked or self._disconnected or self._awaiting_person
+
     def consume_with_absence(self) -> tuple[bool, bool, tuple[float | None, float | None, float] | None]:
         """Atomically consume the return and its confirmed duration.
 

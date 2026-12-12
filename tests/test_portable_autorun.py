@@ -53,6 +53,7 @@ class PortableAutorunTests(unittest.TestCase):
             app=app,
             autorun_var=SimpleNamespace(get=lambda: True),
             start_timer_on_launch_var=SimpleNamespace(get=lambda: True),
+            theme_var=SimpleNamespace(get=lambda: "system"),
             tone_mode_var=SimpleNamespace(get=lambda: "humorous"),
             points_enabled_var=SimpleNamespace(get=lambda: False),
             update_checks_var=SimpleNamespace(get=lambda: False),

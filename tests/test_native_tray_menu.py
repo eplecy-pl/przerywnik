@@ -254,10 +254,10 @@ class NativeTrayPopupAcceptanceTests(unittest.TestCase):
         by_position = 0x400
         expected = {
             TimerState.STOPPED: ["Pokaż panel", None, "Rozpocznij pracę", None, "Zamknij aplikację"],
-            TimerState.WORKING: ["Pokaż panel", None, "Zrób przerwę teraz", "Wstrzymaj pracę", "Zakończ blok pracy", "Do przerwy: 02:05", None, "Zamknij aplikację"],
-            TimerState.MANUAL_PAUSED: ["Pokaż panel", None, "Kontynuuj blok pracy", "Zakończ blok pracy", None, "Zamknij aplikację"],
-            TimerState.BREAK_ACTIVE: ["Pokaż panel", None, "Wróć do przerwy", "Zakończ blok pracy", None, "Zamknij aplikację"],
-            TimerState.BREAK_READY: ["Pokaż panel", None, "Wróć do pracy", "Zakończ blok pracy", None, "Zamknij aplikację"],
+            TimerState.WORKING: ["Pokaż panel", None, "Zrób przerwę teraz", "Wstrzymaj pracę", "Zatrzymaj i wyzeruj licznik", "Do przerwy: 02:05", None, "Zamknij aplikację"],
+            TimerState.MANUAL_PAUSED: ["Pokaż panel", None, "Kontynuuj pracę", "Zatrzymaj i wyzeruj licznik", None, "Zamknij aplikację"],
+            TimerState.BREAK_ACTIVE: ["Pokaż panel", None, "Wróć do przerwy", "Zatrzymaj i wyzeruj licznik", None, "Zamknij aplikację"],
+            TimerState.BREAK_READY: ["Pokaż panel", None, "Wróć do pracy", "Zatrzymaj i wyzeruj licznik", None, "Zamknij aplikację"],
         }
         for state, labels in expected.items():
             with self.subTest(state=state):

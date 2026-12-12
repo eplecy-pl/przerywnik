@@ -1,5 +1,20 @@
 # Przerywnik - zmiany w nowym wydaniu
 
+## Wersja 1.3
+
+Przed pierwszym odliczaniem licznik i wybór rytmu zajmują środek panelu. Po rozpoczęciu pracy pojawia się też postęp. Krótkie przerwy widać teraz z dokładnością do sekundy na Statusie, w Statystykach, w podsumowaniu tygodnia i na karcie do udostępnienia.
+
+- Wybierasz rytm i częstotliwość przypomnień na jednym ekranie. Potem możesz zmienić pracę w tle i wygląd. Ustawienia istniejącej instalacji pozostają zapisane.
+- Status odróżnia pauzę od zatrzymania. **Kontynuuj pracę** zachowuje pozostały czas. **Zatrzymaj i wyzeruj licznik** pozwala później zacząć pełny blok.
+- W Ustawieniach znajdziesz dziewięć sekcji, powiększenie do 130%, osobny zapis rytmu i podgląd wybranego sposobu przerwy.
+- Przy zegarze możesz zobaczyć wiadomość o aktualizacji, odznace albo celu tygodnia. Podczas klasycznej przerwy wiadomość czeka na Twój powrót. Kliknięcie odznaki otwiera jej szczegóły. Zwykłe otwarcie programu zachowuje ostatnią zakładkę.
+- Statystyki pokazują czas odpoczynku i liczbę przerw dzisiaj i w tym tygodniu oraz wykres siedmiu dni. Możesz ustawić własny cel tygodnia.
+- W menu zasobnika i przy wersji znajdziesz informację o dostępnej aktualizacji. Dla instalacji ze sklepu otworzysz Microsoft Store. Dla pozostałych instalacji skorzystasz z aktualizatora lub instalatora.
+
+[Jak korzystać z wersji 1.3](INSTRUKCJA-UZYTKOWNIKA.md#lokalna-wersja-13)
+
+## Wcześniejsze wydania
+
 Ten opis podsumowuje Przerywnik 1.2.1 i funkcje wcześniejszych wydań. Wydanie ze Store aktualizuje Microsoft Store. [Wydania na GitHubie](https://github.com/eplecy-pl/przerywnik/releases)
 
 ## Nowe w 1.2.1

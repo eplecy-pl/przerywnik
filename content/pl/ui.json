@@ -43,7 +43,7 @@
       "byline": "od eplecy.pl",
       "headline": "Koniec z „jeszcze tylko 5 minut” przez pół dnia. Mój komputer sam pilnuje, żebym wstał od biurka.",
       "subtitle": "Ekran blokuje się na 2 minuty i czeka, aż wrócę. Łatwy sposób na pracę i dbanie o zdrowie.",
-      "minutes": "{minutes} min odpoczynku dla oczu i pleców",
+      "minutes": "{duration} odpoczynku dla oczu i pleców",
       "streak": "{streak} {days_noun} passy regularnych przerw",
       "total": "{total} {completed_noun} {breaks_noun} łącznie",
       "cta": "Pobierz za 0 zł na Windows (bez zakładania konta).",
@@ -53,25 +53,25 @@
       {
         "id": "default",
         "label": "Krótko i konkretnie",
-        "text": "{weekly} {weekly_breaks} w tym tygodniu ({minutes} min bez gapienia się w monitor).\n\nZamiast kolejnego powiadomienia, które łatwo zignorować, mój komputer po prostu wrzuca na chwilę przerwę na ekran i czeka, aż wrócę.\n\nDarmowa apka na Windows (bez konta): eplecy.pl/przerywnik\n\nPolecam",
+        "text": "{weekly} {weekly_breaks} w tym tygodniu ({duration} bez gapienia się w monitor).\n\nZamiast kolejnego powiadomienia, które łatwo zignorować, mój komputer po prostu wrzuca na chwilę przerwę na ekran i czeka, aż wrócę.\n\nDarmowa apka na Windows (bez konta): eplecy.pl/przerywnik\n\nPolecam",
       "zero_text": "Mam całkiem niezły sposób na oderwanie się od ekranu.\n\nZamiast kolejnego powiadomienia, które łatwo zignorować, mój komputer po prostu wrzuca na chwilę przerwę na ekran i czeka, aż wrócę.\n\nDarmowa apka na Windows (bez konta): eplecy.pl/przerywnik\n\nPolecam"
       },
       {
         "id": "direct_response",
         "label": "Wyjście z autopilota",
-        "text": "„Jeszcze tylko 5 minut” potrafi przy komputerze trwać pół dnia.\n\nW tym tygodniu {weekly} {times_noun} udało mi się wyjść z autopilota (łącznie {minutes} min z dala od ekranu). Zwykłe przypomnienia w telefonie czy zegarku odruchowo zamykałem, więc przerzuciłem się na Przerywnik — prostą aplikację, która wrzuca pełnoekranową przerwę i czeka, aż świadomie wrócę do pracy.\n\nDziała na Windows, jest darmowa i nie wymaga zakładania konta: eplecy.pl/przerywnik\n\nPolecam",
+        "text": "„Jeszcze tylko 5 minut” potrafi przy komputerze trwać pół dnia.\n\nW tym tygodniu {weekly} {times_noun} udało mi się wyjść z autopilota (łącznie {duration} z dala od ekranu). Zwykłe przypomnienia w telefonie czy zegarku odruchowo zamykałem, więc przerzuciłem się na Przerywnik — prostą aplikację, która wrzuca pełnoekranową przerwę i czeka, aż świadomie wrócę do pracy.\n\nDziała na Windows, jest darmowa i nie wymaga zakładania konta: eplecy.pl/przerywnik\n\nPolecam",
       "zero_text": "„Jeszcze tylko 5 minut” potrafi przy komputerze trwać pół dnia.\n\nPrzerywnik to aplikacja na Windows, która wyświetla pełnoekranową przerwę.\n\nJest darmowa i nie wymaga zakładania konta: eplecy.pl/przerywnik\n\nPolecam"
       },
       {
         "id": "quick",
         "label": "Szybki post",
-        "text": "{weekly} {weekly_breaks} w tym tygodniu ({minutes} min bez gapienia się w monitor).\n\nZamiast kolejnego powiadomienia, które łatwo zignorować, mój komputer po prostu wrzuca pełnoekranową przerwę i czeka, aż wrócę.\n\nDarmowa apka na Windows (zero konta): eplecy.pl/przerywnik\n\nPolecam",
+        "text": "{weekly} {weekly_breaks} w tym tygodniu ({duration} bez gapienia się w monitor).\n\nZamiast kolejnego powiadomienia, które łatwo zignorować, mój komputer po prostu wrzuca pełnoekranową przerwę i czeka, aż wrócę.\n\nDarmowa apka na Windows (zero konta): eplecy.pl/przerywnik\n\nPolecam",
       "zero_text": "Mój komputer może przypomnieć mi o przerwie pełnym ekranem.\n\nDarmowa apka na Windows (bez konta): eplecy.pl/przerywnik\n\nPolecam"
       },
       {
         "id": "technical",
         "label": "Dla programistów",
-        "text": "Mały bilans z tego tygodnia: {weekly} {weekly_breaks} i {minutes} min odejścia od biurka.\n\nUżywam Przerywnika na Windows — wrzuca przerwę na pełny ekran, a kolejny blok pracy startuje dopiero wtedy, gdy świadomie kliknę powrót. Wszystko działa lokalnie, bez konta i za 0 zł.\n\nDo pobrania tutaj: eplecy.pl/przerywnik\n\nPolecam",
+        "text": "Mały bilans z tego tygodnia: {weekly} {weekly_breaks} i {duration} odejścia od biurka.\n\nUżywam Przerywnika na Windows — wrzuca przerwę na pełny ekran, a kolejny blok pracy startuje dopiero wtedy, gdy świadomie kliknę powrót. Wszystko działa lokalnie, bez konta i za 0 zł.\n\nDo pobrania tutaj: eplecy.pl/przerywnik\n\nPolecam",
       "zero_text": "Przerywnik na Windows wyświetla przerwę na pełnym ekranie.\n\nDo pobrania: eplecy.pl/przerywnik\n\nPolecam"
       },
       {
@@ -83,13 +83,13 @@
       {
         "id": "short_result",
         "label": "Sam konkret",
-        "text": "{weekly} {weekly_breaks} w tym tygodniu. {minutes} min odpoczynku od monitora. Pomaga mi Przerywnik: pełnoekranowa przerwa zamiast kolejnego powiadomienia.\n\nZa 0 zł na Windows, bez konta: eplecy.pl/przerywnik\n\nPolecam",
+        "text": "{weekly} {weekly_breaks} w tym tygodniu. {duration} odpoczynku od monitora. Pomaga mi Przerywnik: pełnoekranowa przerwa zamiast kolejnego powiadomienia.\n\nZa 0 zł na Windows, bez konta: eplecy.pl/przerywnik\n\nPolecam",
       "zero_text": "Pełnoekranowa przerwa zamiast kolejnego powiadomienia.\n\nPrzerywnik jest darmowy, działa na Windows i nie wymaga konta: eplecy.pl/przerywnik\n\nPolecam"
       },
       {
         "id": "short_habit",
         "label": "Mały nawyk",
-        "text": "Łatwo zapomnieć o przerwie. Dlatego u mnie pilnuje jej komputer. W tym tygodniu: {weekly} {weekly_breaks}, {minutes} min bez patrzenia w monitor.\n\nUżywam darmowego Przerywnika na Windows: eplecy.pl/przerywnik\n\nPolecam",
+        "text": "Łatwo zapomnieć o przerwie. Dlatego u mnie pilnuje jej komputer. W tym tygodniu: {weekly} {weekly_breaks}, {duration} bez patrzenia w monitor.\n\nUżywam darmowego Przerywnika na Windows: eplecy.pl/przerywnik\n\nPolecam",
       "zero_text": "Łatwo zapomnieć o przerwie przy komputerze. Przerywnik pomaga o niej pamiętać.\n\nDarmowa aplikacja na Windows: eplecy.pl/przerywnik\n\nPolecam"
       }
     ]

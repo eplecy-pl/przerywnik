@@ -207,10 +207,18 @@ class PanelLifecycleTests(TestCase):
     @skipUnless(os.environ.get("PRZERYWNIK_FOREGROUND_TEST") == "1", "Requires exclusive foreground; run separately with PRZERYWNIK_FOREGROUND_TEST=1")
     def test_real_foreground_detector_on_owned_window(self):
         with status_app() as app:
+            import subprocess
+            import sys
+            import tkinter as tk
+            # The panel normally fits inside the work area, excluding the taskbar.
+            # Only this fixture must be allowed to cover the physical display.
+            tk.Wm.wm_maxsize(app.root, app.root.tk.call("winfo", "screenwidth", "."),
+                             app.root.tk.call("winfo", "screenheight", "."))
             app.root.title("Przerywnik — test pełnego ekranu")
             for mode, expected in (("normal", False), ("zoomed", False), ("fullscreen", True)):
-                app.root.attributes("-fullscreen", mode == "fullscreen")
                 app.root.state("zoomed" if mode == "zoomed" else "normal")
+                app.root.update()
+                app.root.attributes("-fullscreen", mode == "fullscreen")
                 app.root.lift()
                 app.root.focus_force()
                 app.root.update()
@@ -219,7 +227,18 @@ class PanelLifecycleTests(TestCase):
                     app.root.update()
                     time.sleep(.1)
                 self.assertEqual(win_utils._fullscreen_user32.GetForegroundWindow(), placement.root_window_handle(app.root.winfo_id()))
-                self.assertEqual(win_utils.is_foreground_window_fullscreen(), expected, mode)
+                # This process must ignore its own panel. A second process sees a presentation.
+                self.assertFalse(win_utils.is_foreground_window_fullscreen(), mode)
+                probe = subprocess.check_output([
+                    sys.executable, "-B", "-c",
+                    "from breakkeeper import win_utils as w; "
+                    "print(w._fullscreen_user32.GetForegroundWindow(), int(w.is_foreground_window_fullscreen()))"
+                ], text=True, timeout=10)
+                hwnd, fullscreen = map(int, probe.strip().splitlines()[-1].split())
+                self.assertEqual(hwnd, placement.root_window_handle(app.root.winfo_id()))
+                self.assertEqual(bool(fullscreen), expected, (
+                    mode, placement.window_rect(hwnd), win_utils._fullscreen_user32.IsZoomed(hwnd),
+                    app.root.winfo_geometry(), app.root.attributes("-fullscreen")))
             app.root.attributes("-fullscreen", False)
 
     def test_rhythm_keeps_pause_and_explicit_snooze(self):

@@ -17,6 +17,25 @@ TEST_RUNTIME_DIR.mkdir(parents=True, exist_ok=True)
 
 
 class StatsStoreAchievementTests(unittest.TestCase):
+    def test_new_unlock_records_real_local_earned_date_and_legacy_dates_stay_missing(self) -> None:
+        current = dt.datetime(2026, 12, 12, 10, 30)
+        with tempfile.TemporaryDirectory(dir=TEST_RUNTIME_DIR) as tmp:
+            path = Path(tmp) / "stats.json"
+            store = StatsStore(path, clock=lambda: current)
+            store.mark_break_started()
+            self.assertTrue(store.mark_break_completed(120))
+            snapshot = store.snapshot()
+            self.assertEqual(snapshot["milestone_earned_dates"]["first_break"], "2026-12-12")
+            restored = StatsStore(path, clock=lambda: current)
+            self.assertEqual(restored.snapshot()["milestone_earned_dates"]["first_break"], "2026-12-12")
+
+        with tempfile.TemporaryDirectory(dir=TEST_RUNTIME_DIR) as tmp:
+            path = Path(tmp) / "stats.json"
+            path.write_text(json.dumps({"total_breaks_completed": 1,
+                                        "achievement_ids_unlocked": ["first_break"]}), encoding="utf-8")
+            legacy = StatsStore(path, read_only=True, clock=lambda: current).snapshot()
+        self.assertNotIn("first_break", legacy["milestone_earned_dates"])
+
     def test_writable_migration_unions_shown_and_proven_ids_without_toasts(self) -> None:
         with tempfile.TemporaryDirectory(dir=TEST_RUNTIME_DIR) as tmp:
             path = Path(tmp) / "stats.json"

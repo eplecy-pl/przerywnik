@@ -25,7 +25,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "break_time_minutes": 2,
     "notifications_seconds_before": [1200, 600, 300, 120, 30],
     "sound_enabled": False,
-    "notification_duration_seconds": 10,
+    "notification_duration_seconds": 6,
     "remote_feed_url": "https://eplecy.pl/przerywnik/feed.json",
     "update_manifest_url": "https://eplecy.pl/przerywnik/update.json",
     "brand_profile_url": "https://eplecy.pl/przerywnik/brand.json",
@@ -42,10 +42,20 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "weekly_break_goal": 20,
         "support_prompt_dismissed": False,
         "star_prompt_seen": False,
+        "update_bubbles": True,
+        "achievement_bubbles": True,
+        "support_requests": True,
+        "weekly_goal_bubbles": True,
+        "weekly_summary_bubbles": False,
+        "stalled_timer_bubbles": False,
+        "issue_bubbles": True,
+        "star_done": False,
+        "share_done": False,
         "checklist_prompt_seen": False,
     },
     "appearance": {
-        "app_theme": "light",
+        "app_theme": "system",
+        "panel_zoom": 100,
         "break_follows_theme": False,
         "background_color": "#050505",
         "background_image": "",
@@ -97,7 +107,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "protected_apps_enabled": True,
         "protected_apps_disabled": [],
         "protected_apps_custom": [],
-        "afk_threshold_minutes": 10,
+        "afk_threshold_minutes": 7,
         "presentation_mode_enabled": True,
         "flow_detection_enabled": True,
         "flow_postpone_seconds": 10,
@@ -313,6 +323,8 @@ def validate_config(config: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(clean.get("appearance"), dict):
         clean["appearance"] = deepcopy(defaults["appearance"])
     appearance = deep_merge(defaults["appearance"], clean["appearance"])
+    if appearance.get("panel_zoom") not in (100, 110, 120, 130):
+        appearance["panel_zoom"] = 100
     theme = str(appearance.get("app_theme", defaults["appearance"]["app_theme"])).strip().lower()
     appearance["app_theme"] = theme if theme in {"light", "dark", "system"} else defaults["appearance"]["app_theme"]
     for bool_key in ("break_follows_theme", "show_timer", "show_checklist", "checklist_received", "show_brand_footer", "show_space_hint"):
@@ -391,6 +403,9 @@ def validate_config(config: dict[str, Any]) -> dict[str, Any]:
     stats["weekly_break_goal"] = as_int(stats.get("weekly_break_goal"), defaults["stats"]["weekly_break_goal"], 1, 200)
     for key in ("support_prompt_dismissed", "star_prompt_seen", "checklist_prompt_seen"):
         stats[key] = as_bool(stats.get(key), False)
+    for key in ("update_bubbles", "achievement_bubbles", "support_requests", "star_done", "share_done",
+                "weekly_goal_bubbles", "weekly_summary_bubbles", "stalled_timer_bubbles", "issue_bubbles"):
+        stats[key] = as_bool(stats.get(key), defaults["stats"][key])
     clean["stats"] = stats
 
     if not isinstance(clean.get("autorun"), dict):
@@ -432,6 +447,13 @@ def validate_config(config: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(clean.get("presets"), dict):
         clean["presets"] = deepcopy(defaults["presets"])
     presets = deep_merge(defaults["presets"], clean["presets"])
+    reminders = presets.get("reminders")
+    if reminders is not None:
+        presets["reminders"] = {
+            key: normalize_notification_times(values, PRESETS[key].work_minutes)
+            for key, values in (reminders.items() if isinstance(reminders, dict) else ())
+            if key in PRESETS and isinstance(values, list)
+        }
     if not isinstance(presets.get("custom"), dict):
         presets["custom"] = deepcopy(defaults["presets"]["custom"])
     active_preset = str(presets.get("active", defaults["presets"]["active"])).strip().lower()
@@ -560,6 +582,8 @@ class ConfigManager:
         user_has_theme = "app_theme" in user_appearance
         config = deepcopy(DEFAULT_CONFIG)
         config = deep_merge(config, self._read_yaml(DEFAULT_CONFIG_FILE))
+        if not user_exists:
+            config["presets"]["reminders"] = {key: [120, 30] for key in PRESETS}
         config = deep_merge(config, user_config)
         if "snooze_minutes" in user_config and "snooze_long_seconds" not in user_config:
             config["snooze_long_seconds"] = as_int(user_config["snooze_minutes"], 5, 1, 120) * 60
@@ -570,6 +594,9 @@ class ConfigManager:
             old_key = user_config.get("presets", {}).get("active") if isinstance(user_config.get("presets"), dict) else None
             config["break_time_seconds"] = 20 if old_key == "20-20-20" and config["work_time_minutes"] == 20 and config["break_time_minutes"] == 1 else as_int(config["break_time_minutes"], 2, 1, 120) * 60
         config = validate_config(config)
+        if user_exists and config["presets"]["active"] in PRESETS:
+            # Preserve the selected rhythm's explicit alerts when users switch back to it.
+            config["presets"].setdefault("reminders", {})[config["presets"]["active"]] = list(config["notifications_seconds_before"])
         if user_exists and not user_has_theme:
             config["appearance"]["app_theme"] = "dark"
         if user_exists and not user_has_onboarding and not user_config_corrupt:

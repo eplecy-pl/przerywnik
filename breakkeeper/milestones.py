@@ -25,8 +25,8 @@ class Milestone:
 MILESTONES = [
     Milestone(
         "first_break",
-        "Pierwsza przerwa zaliczona",
-        "Tak się buduje rytm. Mało ceremonii, dużo sensu.",
+        "Pierwsza przerwa",
+        "Pierwszy odpoczynek za Tobą.",
     ),
     Milestone(
         "breaks_3",
@@ -379,14 +379,20 @@ def achievement_read_model(stats: dict) -> dict:
             })
             continue
         progress, threshold = milestone_progress(milestone, stats)
+        description = milestone.body
+        if milestone.id == "first_break" and unlocked and stats.get("first_break_seconds"):
+            minutes, seconds = divmod(stats["first_break_seconds"], 60)
+            duration = " ".join(part for part in (f"{minutes} min" if minutes else "", f"{seconds} s" if seconds else "") if part)
+            description = f"Pierwszy odpoczynek za Tobą. Trwał {duration}."
         entries.append({
             "id": milestone.id,
             "title": milestone.title,
-            "body": milestone.body,
+            "body": description,
             "family": milestone.family,
             "counter": milestone.counter,
             "visibility": milestone.visibility,
             "unlocked": unlocked,
+            "earned_date": stats.get("milestone_earned_dates", {}).get(milestone.id),
             "reward_eligible": milestone.reward_eligible,
             "progress": progress,
             "threshold": threshold,
@@ -405,7 +411,7 @@ def achievement_read_model(stats: dict) -> dict:
 def next_unseen_milestone(stats: dict) -> Milestone | None:
     seen = set(stats.get("milestone_ids_shown", []))
     pending = stats.get("newly_unlocked_ids")
-    for milestone in MILESTONES:
+    for milestone in REWARD_MILESTONES:
         if milestone.visibility == "observation":
             continue
         if pending is not None:

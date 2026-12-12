@@ -138,9 +138,10 @@ class UpdateBootstrapTests(unittest.TestCase):
             "created_at": 1, "expires_at": 901,
         }
         # This CLI belongs to the candidate; the copied helper is version N.
-        request["current"] = dict(descriptor, version="0.9.0", channel="stable",
-            release_pack_id="przerywnik-stable-windows-x64-0.9.0",
-            download_url="https://eplecy.pl/wp-content/uploads/przerywnik-releases/Przerywnik-Setup-0.9.0.exe")
+        previous = "0.9.0-beta.1" if channel == "beta" else "0.9.0"
+        request["current"] = dict(descriptor, version=previous, channel=channel,
+            release_pack_id=f"przerywnik-{channel}-windows-x64-{previous}",
+            download_url=f"https://eplecy.pl/wp-content/uploads/przerywnik-releases/Przerywnik-Setup-{previous}.exe")
         write_record(transaction_root / "request.json", request, exclusive=True)
         write_record(data_dir / "updates" / "pending.json", {"schema": 1, "nonce": NONCE}, exclusive=True)
         state = {
@@ -374,7 +375,8 @@ class UpdateBootstrapTests(unittest.TestCase):
                 app.stats = SimpleNamespace(read_only=True, mark_app_opened=mock.Mock())
                 app.telemetry = SimpleNamespace(read_only=True)
                 app.timer_engine = TimerEngine(clock=lambda: 100.0)
-                app.config = {"onboarding": {"completed": True}}
+                from breakkeeper.config import validate_config
+                app.config = validate_config({"onboarding": {"completed": True}})
                 app.root = SimpleNamespace(after=mock.Mock())
                 app.status_lbl = SimpleNamespace(configure=mock.Mock())
                 app._telemetry_event = mock.Mock()

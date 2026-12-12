@@ -19,7 +19,7 @@ class BreakAssetCacheTests(unittest.TestCase):
             app = ui.BreakEnforcerApp.__new__(ui.BreakEnforcerApp)
             app.brand = SimpleNamespace(logo_file='logo.png')
             app.root = mock.Mock()
-            with mock.patch.object(ui, 'ASSETS_DIR', Path(directory)), \
+            with mock.patch('breakkeeper.break_view.ASSETS_DIR', Path(directory)), \
                     mock.patch.object(ui.ImageTk, 'PhotoImage', side_effect=lambda image, **kw: object()) as photo:
                 first = app._break_footer_logo(90)
                 self.assertIs(first, app._break_footer_logo(90))
@@ -41,8 +41,8 @@ class BreakAssetCacheTests(unittest.TestCase):
             app._break_bg_color = lambda: '#050505'
             app._break_footer_logo = mock.Mock()
             monitors = [SimpleNamespace(width=800, height=600), SimpleNamespace(width=1920, height=1080)]
-            with mock.patch.object(ui, 'get_safe_monitors', return_value=monitors), \
-                    mock.patch.object(ui, 'is_primary_monitor', side_effect=lambda m, i, ms: i == 1):
+            with mock.patch('breakkeeper.break_view.get_safe_monitors', return_value=monitors), \
+                    mock.patch('breakkeeper.break_view.is_primary_monitor', side_effect=lambda m, i, ms: i == 1):
                 app._prepare_break_assets()
                 app._break_footer_logo.assert_called_once_with(ui.break_layout_metrics(monitors[1])['footer_logo_width'])
                 cache = app._break_background_cache

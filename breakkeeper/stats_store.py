@@ -42,11 +42,13 @@ DEFAULT_STATS: dict[str, Any] = {
     "max_consecutive_snoozes": 0,
     "current_snooze_streak": 0,
     "total_break_minutes": 0,
+    "first_break_seconds": 0,
     "total_break_seconds": 0,
     "last_break_completed_at": "",
     "last_opened_at": "",
     "milestone_ids_shown": [],
     "achievement_ids_unlocked": [],
+    "milestone_earned_dates": {},
     "exported_share_cards": 0,
     "daily": {},
     "weekly": {},
@@ -71,6 +73,7 @@ INT_FIELDS = {
     "max_consecutive_snoozes",
     "current_snooze_streak",
     "total_break_minutes",
+    "first_break_seconds",
     "total_break_seconds",
     "exported_share_cards",
 }
@@ -124,6 +127,8 @@ def normalize_stats(raw: Any) -> dict[str, Any]:
             data[key] = _normalize_ids(value)
         elif key == "achievement_ids_unlocked":
             data[key] = _normalize_ids(value)
+        elif key == "milestone_earned_dates":
+            data[key] = _normalize_milestone_dates(value)
         elif key in PERIOD_FIELDS:
             data[key] = normalize_periods(value)
     if "total_break_seconds" not in raw:
@@ -147,6 +152,22 @@ def _normalize_ids(value: Any) -> list[str]:
     if not isinstance(value, list):
         return []
     return list(dict.fromkeys(str(item) for item in value if str(item).strip()))
+
+
+def _normalize_milestone_dates(value: Any) -> dict[str, str]:
+    if not isinstance(value, dict):
+        return {}
+    valid = {}
+    known = RECOGNIZED_MILESTONE_IDS
+    for milestone_id, earned_date in value.items():
+        if not isinstance(milestone_id, str) or milestone_id not in known or not isinstance(earned_date, str):
+            continue
+        try:
+            dt.date.fromisoformat(earned_date)
+        except ValueError:
+            continue
+        valid[milestone_id] = earned_date
+    return valid
 
 
 class StatsStore:
@@ -195,7 +216,12 @@ class StatsStore:
     def _refresh_achievement_ids(self) -> None:
         already = set(self.data["achievement_ids_unlocked"])
         earned = unlocked_milestone_ids(self.data)
-        self._newly_unlocked_ids.update(earned - already)
+        newly_earned = earned - already
+        self._newly_unlocked_ids.update(newly_earned)
+        earned_dates = self.data.setdefault("milestone_earned_dates", {})
+        earned_date = self._today_str()
+        for milestone_id in newly_earned:
+            earned_dates.setdefault(milestone_id, earned_date)
         self.data["achievement_ids_unlocked"] = list(dict.fromkeys((*already, *earned)))
 
     def mark_app_opened(self) -> None:
@@ -218,6 +244,8 @@ class StatsStore:
         if self.data["scheduled_breaks_completed"] >= self.data["total_breaks_started"]:
             return False
         seconds = max(1, int(break_seconds))
+        if not self.data["total_breaks_completed"]:
+            self.data["first_break_seconds"] = seconds
         self.data["total_breaks_completed"] += 1
         self.data["scheduled_breaks_completed"] += 1
         self.data["total_break_seconds"] += seconds
@@ -239,6 +267,8 @@ class StatsStore:
     def mark_natural_break_completed(self, break_seconds: int) -> None:
         self._assert_writable()
         seconds = max(1, int(break_seconds))
+        if not self.data["total_breaks_completed"]:
+            self.data["first_break_seconds"] = seconds
         self.data["total_breaks_completed"] += 1
         self.data["natural_breaks_completed"] += 1
         self.data["total_work_returns"] += 1

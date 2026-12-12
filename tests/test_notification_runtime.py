@@ -10,6 +10,10 @@ import test_flow_activity as flow_fixture
 
 
 class NotificationRuntimeTests(TestCase):
+    def setUp(self):
+        self.enterContext(mock.patch("breakkeeper.win_utils.get_idle_seconds", return_value=0))
+        self.enterContext(mock.patch("breakkeeper.timer_controller.is_foreground_window_fullscreen", return_value=False))
+
     def runtime(self, minutes, rest=7, alerts=None):
         app, clock = flow_fixture.FlowTickTests().make_app()
         app.config = validate_config({"behavior": {"afk_enabled": False, "presentation_mode_enabled": False,
@@ -26,7 +30,7 @@ class NotificationRuntimeTests(TestCase):
 
     def tick(self, app, clock, elapsed):
         clock.value = 100 + elapsed
-        with mock.patch.object(ui, "get_idle_seconds", return_value=None), mock.patch.object(ui, "is_foreground_window_fullscreen", return_value=False):
+        with mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=None), mock.patch("breakkeeper.timer_controller.is_foreground_window_fullscreen", return_value=False):
             app._tick()
 
     def test_45_7_and_long_blocks_emit_exact_work_based_schedule(self):
@@ -57,7 +61,7 @@ class NotificationRuntimeTests(TestCase):
         self.tick(app, clock, 2670)
         self.assertEqual(events, [(2670, 30)])
         clock.value = 2800
-        with mock.patch.object(ui, "get_idle_seconds", return_value=None), mock.patch.object(ui, "is_foreground_window_fullscreen", return_value=True):
+        with mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=None), mock.patch("breakkeeper.timer_controller.is_foreground_window_fullscreen", return_value=True):
             app._tick()
         self.assertEqual(app.timer_engine.state, TimerState.FULLSCREEN_PAUSED)
         self.tick(app, clock, 2710)

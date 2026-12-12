@@ -159,7 +159,7 @@ class ManualPauseTests(TestCase):
         frozen = app.timer_engine.snapshot()
         for idle in (0, 10000, None):
             clock[0] += 10000
-            with mock.patch("breakkeeper.ui.get_idle_seconds", return_value=idle):
+            with mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=idle):
                 app._tick()
             self.assertEqual(app.timer_engine.snapshot(), frozen)
         app._handle_afk_state.assert_not_called()

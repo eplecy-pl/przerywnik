@@ -171,7 +171,7 @@ class UpdateReleaseFlowTests(EphemeralReleaseCase):
                                 check_endpoint=mock.Mock(return_value=UpdateCheckResult(True, info))))
                         with mock.patch.object(sys, "frozen", True, create=True), \
                              mock.patch.object(ui, "USER_DATA_DIR", profile), \
-                             mock.patch.object(ui, "endpoint_candidates", return_value=["https://eplecy.pl/update.json"]), \
+                             mock.patch("breakkeeper.update_controller.endpoint_candidates", return_value=["https://eplecy.pl/update.json"]), \
                              mock.patch.object(ui, "log_error"):
                             result = ui.BreakEnforcerApp._check_updates_with_fallback(checker)
                         self.assertIsNone(result.info)

@@ -26,6 +26,7 @@ class PanelBootPolicyTests(unittest.TestCase):
         app.root.winfo_width.return_value = 660
         app.root.winfo_height.return_value = 820
         app._read_only_profile = False
+        app._main_gui_ready = False
         app.config_manager = Mock()
         app._closing = False
         app._panel_positioning = False

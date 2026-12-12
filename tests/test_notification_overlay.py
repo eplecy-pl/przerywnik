@@ -8,6 +8,10 @@ from test_settings_viewport import settle
 
 
 class NotificationOverlayTests(TestCase):
+    def setUp(self):
+        self.enterContext(mock.patch("breakkeeper.win_utils.get_idle_seconds", return_value=0))
+        self.enterContext(mock.patch("breakkeeper.timer_controller.is_foreground_window_fullscreen", return_value=False))
+
     def areas(self):
         return [placement.WorkArea('primary', placement.Rect(0, 0, 1920, 1080), placement.Rect(0, 40, 1920, 1040), 96, True),
                 placement.WorkArea('left', placement.Rect(-1920, -100, 0, 980), placement.Rect(-1920, -60, 0, 940), 192)]
@@ -119,7 +123,7 @@ class NotificationOverlayTests(TestCase):
                 for now in range(101, 116):
                     clock[0] = now
                     last = min(now, 105)
-                    with mock.patch.object(ui, 'get_idle_seconds', return_value=IdleSeconds(now-last, last*1000)):
+                    with mock.patch('breakkeeper.timer_controller.get_idle_seconds', return_value=IdleSeconds(now-last, last*1000)):
                         app._tick()
                     if now == 105:
                         settle(app.root)

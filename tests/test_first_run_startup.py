@@ -165,9 +165,8 @@ class FirstRunStartupTests(unittest.TestCase):
         app = self.launch()
         wizard = app.first_run_wizard
         wizard.next_step()
-        wizard.next_step()
-        self.assertEqual(wizard._last_step, 3)
-        self.assertEqual(wizard.step, 3)
+        self.assertEqual(wizard._last_step, 2)
+        self.assertEqual(wizard.step, 2)
         self.assertFalse(app._main_gui_ready)
         with mock.patch.object(app, "start_timer") as start:
             wizard.finish()

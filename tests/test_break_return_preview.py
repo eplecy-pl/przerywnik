@@ -202,7 +202,7 @@ class BreakReturnPreviewTests(unittest.TestCase):
             window = mock.Mock()
             monitor = SimpleNamespace(width=800, height=600, x=0, y=0)
             snapshot = app.timer_engine.snapshot()
-            with mock.patch("breakkeeper.ui.get_safe_monitors", return_value=[monitor, monitor]), mock.patch(
+            with mock.patch("breakkeeper.break_view.get_safe_monitors", return_value=[monitor, monitor]), mock.patch(
                 "breakkeeper.ui.tk.Toplevel", side_effect=[window, RuntimeError("second monitor failed")]
             ):
                 app.trigger_test_break()
@@ -296,8 +296,8 @@ class RealTkSettingsLayoutTests(unittest.TestCase):
 
                 app._select_tab_immediately(app.tabview, "Ustawienia")
                 measurements = []
-                for name in ("Najważniejsze", "Wygląd", "Zaawansowane"):
-                    app._select_tab_immediately(app.settings_tabs, name)
+                for section, name in app._settings_nav_specs:
+                    app.open_settings_section(section)
                     root.update_idletasks()
                     root.update()
                     settings = rect(app.settings_tabs)
@@ -316,7 +316,7 @@ class RealTkSettingsLayoutTests(unittest.TestCase):
                         root.update()
                         positions.append(tuple(round(v, 4) for v in canvas.yview()))
                         assert save == rect(app.save_settings_btn), f"save moved while scrolling: {name}"
-                        if name == "Wygląd" and fraction == 1.0:
+                        if section == "Ekran przerwy" and fraction == 1.0:
                             preview = rect(app.preview_btn)
                             viewport = rect(canvas)
                             assert app.preview_btn.winfo_ismapped()
@@ -331,7 +331,7 @@ class RealTkSettingsLayoutTests(unittest.TestCase):
                     assert inside(save, width, height) and save[2] > 0 and save[3] > 0
                     assert app.save_settings_btn.winfo_ismapped()
                     measurements.append({
-                        "tab": name, "client": [width, height], "settings": settings,
+                        "tab": section, "client": [width, height], "settings": settings,
                         "footer": footer, "save": save, "scroll": positions,
                     })
             finally:
@@ -371,7 +371,7 @@ class RealTkSettingsLayoutTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 payload = json.loads(result.stdout.strip().splitlines()[-1])
                 self.assertTrue(payload["profile_unchanged"])
-                self.assertEqual(len(payload["measurements"]), 3)
+                self.assertEqual(len(payload["measurements"]), 9)
 
 
 if __name__ == "__main__":

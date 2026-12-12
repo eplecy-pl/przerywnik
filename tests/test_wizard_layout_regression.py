@@ -46,14 +46,15 @@ class WizardInitialWrappingRegressionTests(TestCase):
                         wizard.attributes("-alpha", 0)
                         wizard.lower()
                         root.update()
-                        for step in (1, 2, 3):
+                        for step in (1, 2):
                             wizard.step = step
                             wizard.show_step()
                             root.update()
                             with self.subTest(theme=theme, area=area, widget=widget_scale, window=window_scale, step=step):
                                 self.assertLessEqual(wizard.winfo_width() + 16, area[2] - area[0])
                                 self.assertLessEqual(wizard.winfo_height() + 40, area[3] - area[1])
-                                for control in (wizard.footer, wizard.back_button, wizard.next_button):
+                                self.assertEqual(bool(wizard.back_button.winfo_manager()), step == 2)
+                                for control in (wizard.footer, wizard.back_button if step == 2 else wizard.progress, wizard.next_button):
                                     x = control.winfo_rootx() - wizard.winfo_rootx()
                                     y = control.winfo_rooty() - wizard.winfo_rooty()
                                     self.assertGreaterEqual(x, 0)
@@ -69,7 +70,7 @@ class WizardInitialWrappingRegressionTests(TestCase):
                                             elif isinstance(child, ctk.CTkFrame):
                                                 visit(child)
                                     visit(wizard.container)
-                                    titles = [w for w in labels if w.cget("text") in {p.label for p in PRESETS.values()}]
+                                    titles = [w for w in labels if w.cget("text") in {wizard._rhythm_label(code, p) for code, p in PRESETS.items()}]
                                     self.assertEqual(len(titles), len(PRESETS))
                                     wraps = [w.cget("wraplength") for w in titles]
                                     for title in titles:
@@ -77,14 +78,15 @@ class WizardInitialWrappingRegressionTests(TestCase):
                                         allocated = int(title.master.grid_bbox(int(cell["column"]), int(cell["row"]))[2] / widget_scale)
                                         self.assertGreater(allocated, 250)
                                         self.assertEqual(title.cget("wraplength"), allocated - 12)
-                                        description = next(w for w in title.master.winfo_children()
-                                                           if isinstance(w, ctk.CTkLabel) and w is not title)
+                                        description = next((w for w in title.master.winfo_children()
+                                                            if isinstance(w, ctk.CTkLabel) and w is not title), None)
                                         radio = next(w for w in title.master.winfo_children()
                                                      if isinstance(w, ctk.CTkRadioButton))
                                         self.assertEqual(title.cget("anchor"), "w")
-                                        self.assertEqual(description.cget("anchor"), "w")
-                                        self.assertEqual(description.cget("justify"), "left")
-                                        self.assertEqual(title.winfo_rootx(), description.winfo_rootx())
+                                        if description is not None:
+                                            self.assertEqual(description.cget("anchor"), "w")
+                                            self.assertEqual(description.cget("justify"), "left")
+                                            self.assertEqual(title.winfo_rootx(), description.winfo_rootx())
                                         self.assertLessEqual(abs(title.winfo_rooty() + title.winfo_height() / 2
                                                                  - radio.winfo_rooty() - radio.winfo_height() / 2), 1)
                                     for fraction in (1, 0):
@@ -115,14 +117,14 @@ class WizardInitialWrappingRegressionTests(TestCase):
                 wizard = FirstRunWizard(SimpleNamespace(root=root, config=config))
             wizard.attributes("-alpha", 0)
             wizard.lower()
-            wizard.step = 3
+            wizard.step = 2
             wizard.show_step()
             root.update()
             texts = [w.cget("text") for w in wizard.container.winfo_children()
                      if isinstance(w, (ctk.CTkLabel, ctk.CTkCheckBox))]
             self.assertTrue(any("Zachowujemy wybór autostartu z instalatora" in text for text in texts))
             self.assertNotIn("Uruchamiaj Przerywnika razem z Windowsem", texts)
-            self.assertEqual(wizard.next_button.cget("text"), "Zatwierdź i Uruchom")
+            self.assertEqual(wizard.next_button.cget("text"), "Rozpocznij pracę")
             self.assertEqual(config, before)
         finally:
             if wizard is not None and wizard.winfo_exists():

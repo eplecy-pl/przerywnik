@@ -168,8 +168,9 @@ class CollectionTkTests(unittest.TestCase):
             app._show_stats_view("Przegląd")
             app._toggle_more_numbers()
             self.assertTrue(app.more_numbers_frame.winfo_manager())
-            for key in ("today_breaks", "today_minutes", "week_breaks", "week_minutes", "break_day_streak", "best_break_day_streak", "total_snoozes", "total_breaks_completed"):
+            for key in ("today_breaks", "today_minutes", "week_breaks", "week_minutes", "total_snoozes", "total_breaks_completed"):
                 self.assertIn(key, app.stat_labels)
+            self.assertIn("Seria:", app.week_summary_lbl.cget("text"))
             app._refresh_stats_labels()
             self.assertEqual(raw, before)
             store.reset.assert_not_called()

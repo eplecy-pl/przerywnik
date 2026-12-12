@@ -21,6 +21,15 @@ def stats(count=15):
 
 
 class ShareCardTests(unittest.TestCase):
+    def test_short_break_uses_seconds_in_card_and_description(self):
+        data = stats(1)
+        week = next(iter(data["weekly"].values()))
+        for seconds, expected in ((20, "20 s"), (80, "1 min 20 s"), (120, "2 min")):
+            week.update(seconds=seconds, minutes=seconds // 60)
+            self.assertIn(expected, share.build_share_text(data, self.brand))
+            card = share._content()["card"]["minutes"].format(**share._values(data))
+            self.assertIn(expected, card)
+
     def setUp(self):
         self.brand = BrandProfile({"app_name": "Przerywnik", "brand_name": "eplecy.pl"})
 

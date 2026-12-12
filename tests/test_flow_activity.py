@@ -180,8 +180,8 @@ class FlowTickTests(TestCase):
 
     def tick(self, app, clock, now, idle):
         clock.value = now
-        with mock.patch("breakkeeper.ui.get_idle_seconds", return_value=sample(now, idle)), \
-                mock.patch("breakkeeper.ui.is_foreground_window_fullscreen", return_value=False):
+        with mock.patch("breakkeeper.timer_controller.get_idle_seconds", return_value=sample(now, idle)), \
+                mock.patch("breakkeeper.timer_controller.is_foreground_window_fullscreen", return_value=False):
             app._tick()
 
     def test_actual_tick_postpones_once_then_breaks_when_input_stops(self):

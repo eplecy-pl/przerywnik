@@ -17,7 +17,7 @@ COLORS = {
     "focus": ("#000000", "#ffffff"),
     "error": ("#a6192e", "#ffafbb"),
     "warning": ("#784900", "#ffda91"),
-    "switch_off": ("#b8606b", "#a6535d"),
+    "switch_off": ("#bf5159", "#a53a40"),
     "switch_on": ("#258348", "#258348"),
     "switch_thumb": ("#17212b", "#ffffff"),
 }
@@ -119,6 +119,8 @@ def install_theme():
         for key in ("button_color", "button_hover_color"):
             if key in theme[name]:
                 theme[name][key] = COLORS["action_hover"]
+    theme["CTkOptionMenu"].update(fg_color=COLORS["background"], text_color=COLORS["text"],
+                                   button_color=COLORS["background"], button_hover_color=COLORS["secondary"])
     for name in ("CTkEntry", "CTkTextbox", "DropdownMenu"):
         theme[name]["fg_color"] = COLORS["surface"]
     for name in ("CTkCheckBox", "CTkRadioButton"):
@@ -158,6 +160,21 @@ def defer_owned_scrollbar_flush(widget):
             if not getattr(canvas, "_breakkeeper_deferred_idle", False):
                 canvas.update_idletasks = lambda: None
                 canvas._breakkeeper_deferred_idle = True
+
+
+def hide_unused_scrollbar(frame):
+    """Use Tk's actual viewport range, including changes of scale and content."""
+    bar = frame._scrollbar
+
+    def sync(first, last):
+        bar.set(first, last)
+        needed = float(first) > 0 or float(last) < 1
+        if needed and not bar.winfo_manager():
+            tk.Grid.grid_configure(bar)
+        elif not needed and bar.winfo_manager():
+            tk.Grid.grid_remove(bar)
+
+    frame._parent_canvas.configure(yscrollcommand=sync)
 
 
 def enable_keyboard_navigation(parent):

@@ -50,7 +50,7 @@ def scroll_control_into_view(app, frame, control):
     region = tuple(float(value) for value in canvas.cget("scrollregion").split())
     offset = canvas.canvasy(control.winfo_rooty() - canvas.winfo_rooty())
     canvas.yview_moveto(max(0, offset - 4) / max(1, region[3]))
-    settle(app.root)
+    app.root.update()
 
 
 @contextmanager
@@ -123,6 +123,18 @@ def set_feedback_state(app, state):
     settle(app.root)
 
 
+def sections(app):
+    for name, group in app._settings_nav_specs:
+        app.open_settings_section(name)
+        app.root.update()
+        frame = app._settings_sections[group]
+        panel = app._settings_nav_panels[name]
+        assert panel.winfo_ismapped(), name
+        assert all(not other.winfo_ismapped() for key, other in app._settings_nav_panels.items()
+                   if key != name and app._settings_nav_panel_tabs[key] == group)
+        yield name, frame, panel
+
+
 class SettingsViewportTests(TestCase):
     def test_constructor_settings_pages_remain_visible_with_feedback(self):
         for theme in ("Light", "Dark"):
@@ -142,11 +154,7 @@ class SettingsViewportTests(TestCase):
                             self.assertEqual(app.settings_feedback_lbl.cget("text"), "")
                         self.assertEqual(app.settings_dirty_lbl.cget("text"),
                                          "Masz niezapisane zmiany" if app.settings_dirty() else "")
-                        for name, frame in app._settings_sections.items():
-                            # This matrix checks layout, with draft navigation
-                            # exercised separately through real button actions.
-                            app._select_tab_immediately(app.settings_tabs, name)
-                            settle(app.root)
+                        for name, frame, panel in sections(app):
                             with self.subTest(theme=theme, screen=screen, scale=scale, feedback=state, page=name):
                                 canvas = frame._parent_canvas
                                 self.assertEqual(frame.winfo_manager(), "canvas")
@@ -168,18 +176,18 @@ class SettingsViewportTests(TestCase):
                                         self.assertLessEqual(control._label.winfo_reqwidth(), control._label.winfo_width() + 1)
                                     if isinstance(control, ctk.CTkButton):
                                         self.assertLessEqual(control._text_label.winfo_reqwidth(), control._text_label.winfo_width() + 1)
-                                self.assertEqual(navigation_focus_allowed(app.preview_state_menu), name == "Wygląd")
-                                self.assertEqual(navigation_focus_allowed(app.preview_btn), name == "Wygląd")
-                                if name == "Wygląd":
-                                    self.assertIs(app.preview_btn.master, frame)
-                                    self.assertIs(app.settings_preview_options.master, frame)
+                                self.assertEqual(navigation_focus_allowed(app.preview_state_menu), name == "Ekran przerwy")
+                                self.assertEqual(navigation_focus_allowed(app.preview_btn), name == "Ekran przerwy")
+                                if name == "Ekran przerwy":
+                                    self.assertIs(app.preview_btn.master, panel)
+                                    self.assertIs(app.settings_preview_options.master, panel)
                                     for control in (app.preview_state_menu, app.preview_btn):
                                         scroll_control_into_view(app, frame, control)
                                         self.assertEqual(visible_rectangle(control), rectangle(control))
                                         self.assertEqual(visible_rectangle(app.save_settings_btn), rectangle(app.save_settings_btn))
                                 # Settings entries live in labelled rows. Ensure
                                 # the real field is reachable, not just its row.
-                                for row in frame.winfo_children():
+                                for row in panel.winfo_children():
                                     fields = [child for child in row.winfo_children() if isinstance(child, ctk.CTkEntry)]
                                     for field in fields:
                                         scroll_control_into_view(app, frame, field)
@@ -189,24 +197,25 @@ class SettingsViewportTests(TestCase):
                                             if isinstance(caption, (ctk.CTkLabel, SettingsText)):
                                                 self.assertLessEqual(caption._label.winfo_reqwidth(), caption._label.winfo_width() + 1)
                                 canvas.yview_moveto(1)
-                                settle(app.root)
-                                self.assertGreater(canvas.yview()[0], 0)
+                                app.root.update()
+                                if frame.winfo_height() > canvas.winfo_height() + 1:
+                                    self.assertGreater(canvas.yview()[0], 0)
                                 self.assertAlmostEqual(canvas.yview()[1], 1, places=2)
-                                endpoint = next(child for child in reversed(frame.winfo_children()) if child.winfo_manager())
+                                endpoint = next(child for child in reversed(panel.winfo_children()) if child.winfo_manager())
                                 end = rectangle(endpoint)
                                 self.assertLessEqual(end[3], visible_rectangle(canvas)[3] + 2)
                                 self.assertGreater(min(end[3], bottom) - max(end[1], top), 0)
-                                # The trailing explanatory hint can be taller than the
-                                # smallest viewport. Scroll the last actual control
-                                # separately, rather than accepting a clipped button.
-                                last_control = next(child for child in reversed(frame.winfo_children())
-                                                    if isinstance(child, (ctk.CTkButton, ctk.CTkSwitch, ctk.CTkOptionMenu, ctk.CTkEntry, ctk.CTkCheckBox)))
-                                region = tuple(float(value) for value in canvas.cget("scrollregion").split())
-                                canvas.yview_moveto(max(0, last_control.winfo_y() - 4) / region[3])
-                                settle(app.root)
-                                control_bounds = rectangle(last_control)
-                                visible = visible_rectangle(last_control)
-                                self.assertEqual(visible[1::2], control_bounds[1::2])
+                                controls = (ctk.CTkButton, ctk.CTkSwitch, ctk.CTkOptionMenu, ctk.CTkEntry, ctk.CTkCheckBox)
+                                def visit(parent):
+                                    for child in parent.winfo_children():
+                                        if child.winfo_ismapped():
+                                            if isinstance(child, controls):
+                                                yield child
+                                            elif isinstance(child, ctk.CTkFrame):
+                                                yield from visit(child)
+                                last_control = list(visit(panel))[-1]
+                                scroll_control_into_view(app, frame, last_control)
+                                self.assertEqual(visible_rectangle(last_control), rectangle(last_control))
                     self.assertEqual(config, before)
                     forbidden.assert_not_called()
                     self.assertFalse(hasattr(app, "stats_content"))
@@ -231,14 +240,13 @@ class SettingsViewportTests(TestCase):
                 self.assertEqual(app.sound_var.get(), draft)
                 self.assertEqual(app._compact_layout, compact)
                 self.assertEqual(app.gui_wrapper.winfo_rootx() - app.root.winfo_rootx(), (8 if compact else 22) * scale)
-                for name, frame in app._settings_sections.items():
-                    app._select_tab_immediately(app.settings_tabs, name)
+                for name, frame, panel in sections(app):
                     settle(app.root)
                     self.assertEqual(frame.winfo_manager(), "canvas")
                     bounds = visible_rectangle(frame._parent_canvas)
                     self.assertGreater(bounds[3] - bounds[1], 80)
                     self.assertEqual(visible_rectangle(app.save_settings_btn), rectangle(app.save_settings_btn))
-                    if name == "Wygląd":
+                    if name == "Ekran przerwy":
                         for control in (app.preview_state_menu, app.preview_btn):
                             scroll_control_into_view(app, frame, control)
                             self.assertEqual(visible_rectangle(control), rectangle(control))
@@ -256,7 +264,7 @@ class SettingsViewportTests(TestCase):
     def test_status_messages_wrap_to_actual_width_and_remain_scrollable(self):
         for theme in ("Light", "Dark"):
             with settings_app((800, 600), 2, theme) as (app, config, manager, forbidden):
-                app.tabview.set("Status")
+                app._select_tab_immediately(app.tabview, "Status")
                 settle(app.root)
                 self.assertEqual(app.root.state(), "normal", app.root.winfo_geometry())
                 self.assertTrue(app.root.winfo_viewable(), app.root.winfo_geometry())
@@ -269,7 +277,7 @@ class SettingsViewportTests(TestCase):
                     label.configure(text=message)
                 app._set_status_feedback(text=messages[1])
                 app.update_lbl.pack(fill="x", padx=12, pady=(4, 0))
-                app.update_footer.grid()
+                app.update_footer.grid(row=1, column=0, sticky="ew")
                 app.stats_save_lbl.pack(fill="x", pady=(6, 0))
                 settle(app.root)
                 canvas = app.status_scroll._parent_canvas
@@ -284,11 +292,12 @@ class SettingsViewportTests(TestCase):
                         settle(app.root)
                         self.assertEqual(visible_rectangle(label), rectangle(label))
                 app._select_tab_immediately(app.tabview, "Ustawienia")
-                app._select_tab_immediately(app.settings_tabs, "Najważniejsze")
+                app.open_settings_section("Ekran przerwy")
                 settle(app.root)
-                frame = app._settings_sections["Najważniejsze"]
-                switch = next(w for w in frame.winfo_children() if isinstance(w, ctk.CTkSwitch)
-                              and w.cget("text") == "Po przerwie automatycznie rozpocznij kolejny okres pracy")
+                frame = app._settings_sections["Wygląd"]
+                panel = app._settings_nav_panels["Ekran przerwy"]
+                switch = next(w for w in panel.winfo_children() if isinstance(w, ctk.CTkSwitch)
+                              and w.cget("text") == "Automatycznie wracaj do pracy po przerwie")
                 scroll_control_into_view(app, frame, switch)
                 self.assertEqual(visible_rectangle(switch), rectangle(switch))
                 forbidden.assert_not_called()
@@ -300,11 +309,10 @@ class SettingsViewportTests(TestCase):
                            app.portable_status_lbl, app.update_result_lbl, app.telemetry_status_lbl)
                 for label in dynamic:
                     label.configure(text="Nie udało się zakończyć operacji. Twoje ustawienia pozostają bez zmian. Sprawdź uprawnienia do katalogu profilu i spróbuj ponownie.")
-                for page, frame in app._settings_sections.items():
-                    app._select_tab_immediately(app.settings_tabs, page)
+                for page, frame, panel in sections(app):
                     settle(app.root)
                     for label in (app.background_hint_lbl, app.preview_hint_lbl, *dynamic):
-                        if label.master is not frame:
+                        if label.master is not panel:
                             continue
                         with self.subTest(theme=theme, page=page, text=label.cget("text")):
                             self.assertLessEqual(label._label.winfo_reqwidth(), label._label.winfo_width() + 1)
@@ -312,7 +320,7 @@ class SettingsViewportTests(TestCase):
                             frame._parent_canvas.yview_moveto(max(0, label.winfo_y() - 4) / region[3])
                             settle(app.root)
                             self.assertEqual(visible_rectangle(label), rectangle(label))
-                    switches = [w for w in frame.winfo_children() if isinstance(w, ctk.CTkSwitch)
+                    switches = [w for w in panel.winfo_children() if isinstance(w, ctk.CTkSwitch)
                                 and w.cget("text") in ("Zaliczaj bezczynność jako przerwę (AFK)", "Automatycznie sprawdzaj nowe wersje")]
                     for switch in switches:
                         region = tuple(float(v) for v in frame._parent_canvas.cget("scrollregion").split())

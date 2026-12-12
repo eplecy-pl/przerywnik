@@ -65,7 +65,7 @@ def exercise_auxiliary_layout(capture=None):
                            {"text": "Zmień pozycję.", "requires_mdr": True}, {"text": "Spójrz w dal."}]
                 app.is_running = True
                 with mock.patch.object(ui.tk.Toplevel, "__init__", new=safe_window), \
-                        mock.patch.object(ui, "get_safe_monitors", return_value=monitors), \
+                        mock.patch("breakkeeper.break_view.get_safe_monitors", return_value=monitors), \
                         mock.patch.object(app, "_schedule_break_refocus"), \
                         mock.patch.object(app, "_play_sound"), \
                         mock.patch.object(app, "_select_primary_quote", side_effect=choices), \
@@ -138,14 +138,14 @@ def exercise_auxiliary_layout(capture=None):
 
 class BreakAuxiliaryLayoutTests(TestCase):
     def test_ready_preserves_established_action_hint_and_logo_positions(self):
-        # Measured native bounds before subtitle removal (4233ca31d); no old runtime.
+        # Native bounds for the centered title, return action and current keyboard hint.
         cases = (
-            ((1920, 1080), 1, (760, 545, 400, 112), (743, 707, 434, 31),
-             (1737, 985, 154, 79), 323),
-            ((800, 600), 1, (264, 298, 272, 76), (252, 396, 296, 21),
+            ((1920, 1080), 1, (760, 487, 400, 112), (713, 647, 494, 31),
+             (1737, 985, 154, 79), 371),
+            ((800, 600), 1, (264, 267, 272, 76), (232, 364, 336, 21),
+             (679, 535, 109, 56), 198),
+            ((800, 600), 2, (228, 259, 343, 96), (191, 382, 418, 26),
              (679, 535, 109, 56), 174),
-            ((800, 600), 2, (228, 285, 343, 96), (216, 437, 367, 26),
-             (679, 535, 109, 56), 130),
         )
         for size, scale, action_box, hint_box, logo_box, title_y in cases:
             with self.subTest(size=size, scale=scale), status_app(scale=scale) as app:

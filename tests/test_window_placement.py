@@ -138,8 +138,8 @@ class WindowPlacementTests(unittest.TestCase):
                 app = SimpleNamespace(root=object(), _break_bg_color=lambda: background,
                                       _break_fg=lambda _color: foreground)
                 window = mock.MagicMock()
-                with mock.patch.object(ui, "get_safe_monitors", return_value=[monitor]), \
-                        mock.patch.object(ui, "is_primary_monitor", return_value=True), \
+                with mock.patch("breakkeeper.break_view.get_safe_monitors", return_value=[monitor]), \
+                        mock.patch("breakkeeper.break_view.is_primary_monitor", return_value=True), \
                         mock.patch.object(ui.tk, "Toplevel", return_value=window), \
                         mock.patch.object(ui.tk, "Label") as label, \
                         mock.patch.object(ui.placement, "prepare_passthrough_window", return_value=True):
